@@ -9,7 +9,7 @@ final class PreferencesWindowController: NSWindowController {
 
     private var shortcutView: ShortcutRecorderView!
     private var hotKeyStatusLabel: NSTextField!
-    private var revealRecorder: ModifierRecorderView!
+    private var copyPathRecorder: ModifierRecorderView!
     private var terminalRecorder: ModifierRecorderView!
     private var modifierHintLabel: NSTextField!
     private var terminalPopup: NSPopUpButton!
@@ -242,19 +242,19 @@ final class PreferencesWindowController: NSWindowController {
         stack.addArrangedSubview(hotKeyStatusLabel)
         stack.addArrangedSubview(hint("按下全局快捷键，在鼠标位置弹出文件列表。"))
 
-        // 在 Finder 中显示
-        stack.addArrangedSubview(section("在 Finder 中显示"))
-        revealRecorder = ModifierRecorderView()
-        revealRecorder.carbonModifiers = settings.revealModifiers
-        revealRecorder.onChange = { [weak self] modifiers in
-            Settings.shared.revealModifiers = modifiers
+        // 复制完整路径
+        stack.addArrangedSubview(section("复制完整路径"))
+        copyPathRecorder = ModifierRecorderView()
+        copyPathRecorder.carbonModifiers = settings.copyPathModifiers
+        copyPathRecorder.onChange = { [weak self] modifiers in
+            Settings.shared.copyPathModifiers = modifiers
             self?.updateModifierHint()
         }
-        revealRecorder.translatesAutoresizingMaskIntoConstraints = false
-        revealRecorder.widthAnchor.constraint(equalToConstant: 220).isActive = true
-        revealRecorder.heightAnchor.constraint(equalToConstant: 26).isActive = true
-        stack.addArrangedSubview(revealRecorder)
-        stack.addArrangedSubview(hint("按住上述修饰键，左键点击菜单项即可在 Finder 中定位。"))
+        copyPathRecorder.translatesAutoresizingMaskIntoConstraints = false
+        copyPathRecorder.widthAnchor.constraint(equalToConstant: 220).isActive = true
+        copyPathRecorder.heightAnchor.constraint(equalToConstant: 26).isActive = true
+        stack.addArrangedSubview(copyPathRecorder)
+        stack.addArrangedSubview(hint("按住上述修饰键，左键点击菜单项即可复制其完整路径。"))
 
         // 在终端中打开
         stack.addArrangedSubview(section("在终端中打开"))
@@ -427,9 +427,9 @@ final class PreferencesWindowController: NSWindowController {
     // MARK: - 辅助
 
     private func updateModifierHint() {
-        let conflict = settings.revealModifiers == settings.terminalModifiers
+        let conflict = settings.copyPathModifiers == settings.terminalModifiers
         modifierHintLabel.stringValue = conflict
-            ? "⚠️ 两个操作使用了相同的修饰键，将优先执行「在 Finder 中显示」。"
+            ? "⚠️ 两个操作使用了相同的修饰键，将优先执行「复制完整路径」。"
             : ""
     }
 

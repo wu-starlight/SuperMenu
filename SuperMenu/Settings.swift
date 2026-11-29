@@ -62,7 +62,7 @@ enum IconSize: Int, CaseIterable {
 // MARK: - 鼠标点击触发的操作
 
 enum ClickAction {
-    case reveal
+    case copyPath
     case terminal
 }
 
@@ -83,8 +83,8 @@ final class Settings {
     static let defaultHotKeyCode: UInt32 = 46
     static let defaultHotKeyModifiers: UInt32 = 4096 | 2048
 
-    /// 默认「在 Finder 中显示」= ⌘ + 鼠标左键（cmdKey = 256）。
-    static let defaultRevealModifiers: UInt32 = 256
+    /// 默认「复制完整路径」= ⌘ + 鼠标左键（cmdKey = 256）。
+    static let defaultCopyPathModifiers: UInt32 = 256
 
     /// 默认「在终端中打开」= ⌥ + 鼠标左键（optionKey = 2048）。
     static let defaultTerminalModifiers: UInt32 = 2048
@@ -101,7 +101,7 @@ final class Settings {
         static let launchAtLogin      = "launchAtLogin"
         static let hotKeyCode         = "hotKeyCode"
         static let hotKeyModifiers    = "hotKeyModifiers"
-        static let revealModifiers    = "revealModifiers"
+        static let copyPathModifiers  = "copyPathModifiers"
         static let terminalModifiers  = "terminalModifiers"
     }
 
@@ -116,7 +116,7 @@ final class Settings {
             Key.launchAtLogin:      false,
             Key.hotKeyCode:         Int(Settings.defaultHotKeyCode),
             Key.hotKeyModifiers:    Int(Settings.defaultHotKeyModifiers),
-            Key.revealModifiers:    Int(Settings.defaultRevealModifiers),
+            Key.copyPathModifiers:  Int(Settings.defaultCopyPathModifiers),
             Key.terminalModifiers:  Int(Settings.defaultTerminalModifiers)
         ])
     }
@@ -183,10 +183,10 @@ final class Settings {
         set { defaults.set(Int(newValue), forKey: Key.hotKeyModifiers); changed() }
     }
 
-    /// 「在 Finder 中显示」的鼠标修饰键（Carbon 位）。
-    var revealModifiers: UInt32 {
-        get { UInt32(defaults.integer(forKey: Key.revealModifiers)) }
-        set { defaults.set(Int(newValue), forKey: Key.revealModifiers); changed() }
+    /// 「复制完整路径」的鼠标修饰键（Carbon 位）。
+    var copyPathModifiers: UInt32 {
+        get { UInt32(defaults.integer(forKey: Key.copyPathModifiers)) }
+        set { defaults.set(Int(newValue), forKey: Key.copyPathModifiers); changed() }
     }
 
     /// 「在终端中打开」的鼠标修饰键（Carbon 位）。
@@ -233,7 +233,7 @@ extension Settings {
     /// 只有与设置完全一致时才触发，避免普通点击误判。
     func clickAction(for carbonModifiers: UInt32) -> ClickAction? {
         guard carbonModifiers != 0 else { return nil }
-        if carbonModifiers == revealModifiers { return .reveal }
+        if carbonModifiers == copyPathModifiers { return .copyPath }
         if carbonModifiers == terminalModifiers { return .terminal }
         return nil
     }

@@ -73,7 +73,7 @@ final class MenuManager: NSObject, NSMenuDelegate {
     }
 
     /// 鼠标悬停到某个菜单项时调用。
-    /// 如果按住的是「在 Finder 中显示」或「在终端中打开」的修饰键，
+    /// 如果按住的是「复制完整路径」或「在终端中打开」的修饰键，
     /// 就把文件夹的 submenu 临时移除，使其变成可点击的叶子节点。
     func menu(_ menu: NSMenu, willHighlight item: NSMenuItem?) {
         restoreSuppressedSubmenus()
@@ -291,8 +291,10 @@ final class MenuManager: NSObject, NSMenuDelegate {
         let carbon = ShortcutFormatter.carbonModifiers(from: flags)
 
         switch settings.clickAction(for: carbon) {
-        case .reveal:
-            NSWorkspace.shared.activateFileViewerSelecting([payload.url])
+        case .copyPath:
+            let pasteboard = NSPasteboard.general
+            pasteboard.clearContents()
+            pasteboard.setString(payload.url.path, forType: .string)
         case .terminal:
             let directory = payload.isFolder
                 ? payload.url
