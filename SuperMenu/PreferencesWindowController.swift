@@ -1,4 +1,5 @@
 import AppKit
+import ServiceManagement
 import UniformTypeIdentifiers
 
 /// 用纯 AppKit 手工搭的设置窗口，分为「常规」和「快捷键」两个 tab。
@@ -13,8 +14,11 @@ final class PreferencesWindowController: NSWindowController {
     private var terminalRecorder: ModifierRecorderView!
     private var modifierHintLabel: NSTextField!
     private var terminalPopup: NSPopUpButton!
+    private var terminalHintLabel: NSTextField!
     private var customTerminalButton: NSButton!
     private var customTerminalLabel: NSTextField!
+    private var launchCheckbox: NSButton!
+    private var launchStatusLabel: NSTextField!
 
     private var tabControl: NSSegmentedControl!
     private var container: NSView!
@@ -75,6 +79,32 @@ final class PreferencesWindowController: NSWindowController {
         shortcutsView = makeShortcutView()
         applyFixedSize()
         selectTab(0)
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(settingsDidChange(_:)),
+            name: Settings.didChangeNotification,
+            object: nil
+        )
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    override func showWindow(_ sender: Any?) {
+        super.showWindow(sender)
+        // 打开设置时以系统真实状态刷新「开机自启」，避免显示过期状态。
+        settings.reconcileLaunchAtLogin(SMAppService.mainApp.status == .enabled)
+        refreshLaunchAtLoginUI()
+        refreshHotKeyStatus()
+        updateCustomTerminalUI()
+    }
+
+    @objc private func settingsDidChange(_ note: Notification) {
+        refreshLaunchAtLoginUI()
+        refreshHotKeyStatus()
+        updateCustomTerminalUI()
     }
 
     /// 窗口高度固定为两个 tab 中较高者，切换时不再改变窗口大小。
@@ -165,6 +195,11 @@ final class PreferencesWindowController: NSWindowController {
         terminalPopup.action = #selector(terminalChanged(_:))
         stack.addArrangedSubview(terminalPopup)
 
+        terminalHintLabel = NSTextField(labelWithString: "")
+        terminalHintLabel.font = .systemFont(ofSize: 11)
+        terminalHintLabel.textColor = .systemOrange
+        stack.addArrangedSubview(terminalHintLabel)
+
         customTerminalLabel = NSTextField(labelWithString: "")
         customTerminalLabel.lineBreakMode = .byTruncatingMiddle
         customTerminalLabel.textColor = .secondaryLabelColor
@@ -181,13 +216,18 @@ final class PreferencesWindowController: NSWindowController {
 
         // 启动
         stack.addArrangedSubview(section("启动"))
-        let launchCheckbox = NSButton(
+        launchCheckbox = NSButton(
             checkboxWithTitle: "开机时自动启动",
             target: self,
             action: #selector(toggleLaunchAtLogin(_:))
         )
         launchCheckbox.state = settings.launchAtLogin ? .on : .off
         stack.addArrangedSubview(launchCheckbox)
+
+        launchStatusLabel = NSTextField(labelWithString: "")
+        launchStatusLabel.font = .systemFont(ofSize: 11)
+        launchStatusLabel.textColor = .secondaryLabelColor
+        stack.addArrangedSubview(launchStatusLabel)
 
         // 底部
         let openButton = NSButton(
@@ -199,6 +239,7 @@ final class PreferencesWindowController: NSWindowController {
         stack.addArrangedSubview(openButton)
 
         updateCustomTerminalUI()
+        refreshLaunchAtLoginUI()
         view.layoutSubtreeIfNeeded()
         generalContentHeight = stack.fittingSize.height + 32
         return view
@@ -444,6 +485,43 @@ final class PreferencesWindowController: NSWindowController {
             customTerminalLabel.stringValue = path.isEmpty ? "尚未选择终端" : path
         } else {
             customTerminalLabel.stringValue = ""
+        }
+
+        var hint = ""
+        if settings.terminal == .iTerm,
+           NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.googlecode.iterm2") == nil {
+            hint = "⚠️ 未检测到 iTerm，请先安装或改用其他终端。"
+        } else if isCustom {
+            if path.isEmpty {
+                hint = "⚠️ 尚未选择终端应用。"
+            } else if !FileManager.default.fileExists(atPath: path) {
+                hint = "⚠️ 终端应用不存在：\(path)"
+            }
+        }
+
+        terminalHintLabel.stringValue = hint
+        terminalHintLabel.isHidden = hint.isEmpty
+    }
+
+    private func refreshLaunchAtLoginUI() {
+        guard launchCheckbox != nil, launchStatusLabel != nil else { return }
+        launchCheckbox.state = settings.launchAtLogin ? .on : .off
+
+        switch SMAppService.mainApp.status {
+        case .enabled:
+            launchStatusLabel.stringValue = "已启用"
+            launchStatusLabel.textColor = .secondaryLabelColor
+            launchStatusLabel.isHidden = false
+        case .requiresApproval:
+            launchStatusLabel.stringValue = "⚠️ 需要在「系统设置 → 通用 → 登录项」中允许"
+            launchStatusLabel.textColor = .systemOrange
+            launchStatusLabel.isHidden = false
+        case .notRegistered, .notFound:
+            launchStatusLabel.stringValue = ""
+            launchStatusLabel.isHidden = true
+        @unknown default:
+            launchStatusLabel.stringValue = ""
+            launchStatusLabel.isHidden = true
         }
     }
 }

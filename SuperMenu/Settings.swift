@@ -170,7 +170,9 @@ final class Settings {
     /// 由 AppDelegate 依据 `SMAppService` 的真实状态回写，不广播通知，
     /// 避免「回写 → 通知 → 再次应用」的循环。
     func reconcileLaunchAtLogin(_ enabled: Bool) {
+        guard defaults.bool(forKey: Key.launchAtLogin) != enabled else { return }
         defaults.set(enabled, forKey: Key.launchAtLogin)
+        changed()
     }
 
     var hotKeyCode: UInt32 {

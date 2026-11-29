@@ -18,6 +18,40 @@ final class FolderMenu: NSMenu {
     }
 }
 
+// MARK: - 图标加载
+
+/// 图标缓存 + 大目录异步加载。
+/// 图标解码走独立串行队列，避免大目录在菜单首次展开时卡住主线程。
+private enum IconLoader {
+    static let cache = NSCache<NSString, NSImage>()
+    static let queue = DispatchQueue(label: "SuperMenu.icon-loading", qos: .userInitiated)
+    static let asyncThreshold = 80
+
+    static func icon(for url: URL, side: CGFloat) -> NSImage {
+        let key = "\(url.path)|\(Int(side))" as NSString
+        if let cached = cache.object(forKey: key) {
+            return cached
+        }
+
+        let image = NSWorkspace.shared.icon(forFile: url.path)
+        image.size = NSSize(width: side, height: side)
+        cache.setObject(image, forKey: key)
+        return image
+    }
+}
+
+/// NSMenuItem 不是 Sendable，但它只在主线程被读写；
+/// 用 @unchecked Sendable 包一层只用于跨队列传递引用。
+private struct IconRequest: @unchecked Sendable {
+    let item: NSMenuItem
+    let url: URL
+}
+
+private struct LoadedIcon: @unchecked Sendable {
+    let item: NSMenuItem
+    let image: NSImage
+}
+
 // MARK: - 菜单构建
 
 @MainActor
@@ -151,6 +185,10 @@ final class MenuManager: NSObject, NSMenuDelegate {
             return
         }
 
+        let side = CGFloat(settings.iconSize.rawValue)
+        let useAsyncIcons = entries.count > IconLoader.asyncThreshold
+        var pendingIcons: [IconRequest] = []
+
         for entry in entries {
             let item = NSMenuItem(
                 title: entry.broken ? "\(entry.title)（无效）" : entry.title,
@@ -161,12 +199,10 @@ final class MenuManager: NSObject, NSMenuDelegate {
             item.isEnabled = !entry.broken
             item.representedObject = ItemPayload(url: entry.resolved, isFolder: entry.isFolder)
 
-            if let image = icon(for: entry.resolved) {
-                item.image = image
-                // macOS 27 起 AppKit 默认会隐藏菜单项图标，必须显式要求显示。
-                if #available(macOS 27.0, *) {
-                    item.preferredImageVisibility = .visible
-                }
+            if useAsyncIcons {
+                pendingIcons.append(IconRequest(item: item, url: entry.resolved))
+            } else {
+                MenuManager.applyImage(IconLoader.icon(for: entry.resolved, side: side), to: item)
             }
 
             if entry.isFolder {
@@ -176,6 +212,34 @@ final class MenuManager: NSObject, NSMenuDelegate {
             }
 
             menu.addItem(item)
+        }
+
+        if !pendingIcons.isEmpty {
+            loadIconsAsync(pendingIcons, side: side)
+        }
+    }
+
+    private static func applyImage(_ image: NSImage, to item: NSMenuItem) {
+        item.image = image
+        // macOS 27 起 AppKit 默认会隐藏菜单项图标，必须显式要求显示。
+        if #available(macOS 27.0, *) {
+            item.preferredImageVisibility = .visible
+        }
+    }
+
+    private func loadIconsAsync(_ requests: [IconRequest], side: CGFloat) {
+        IconLoader.queue.async {
+            let loaded: [LoadedIcon] = requests.map { request in
+                LoadedIcon(
+                    item: request.item,
+                    image: IconLoader.icon(for: request.url, side: side)
+                )
+            }
+            Task { @MainActor in
+                for entry in loaded {
+                    MenuManager.applyImage(entry.image, to: entry.item)
+                }
+            }
         }
     }
 
@@ -273,13 +337,6 @@ final class MenuManager: NSObject, NSMenuDelegate {
         return url.lastPathComponent
     }
 
-    private func icon(for url: URL) -> NSImage? {
-        let side = CGFloat(settings.iconSize.rawValue)
-        let image = NSWorkspace.shared.icon(forFile: url.path)
-        image.size = NSSize(width: side, height: side)
-        return image
-    }
-
     // MARK: 点击动作
 
     @objc private func itemClicked(_ sender: NSMenuItem) {
@@ -295,6 +352,7 @@ final class MenuManager: NSObject, NSMenuDelegate {
             let pasteboard = NSPasteboard.general
             pasteboard.clearContents()
             pasteboard.setString(payload.url.path, forType: .string)
+            ToastPresenter.shared.show("已复制路径")
         case .terminal:
             let directory = payload.isFolder
                 ? payload.url
@@ -307,7 +365,7 @@ final class MenuManager: NSObject, NSMenuDelegate {
 
     private func openTerminal(at directory: URL) {
         guard let appURL = terminalApplicationURL() else {
-            NSSound.beep()
+            ToastPresenter.shared.show("未找到可用的终端")
             return
         }
 
@@ -334,7 +392,9 @@ final class MenuManager: NSObject, NSMenuDelegate {
                 withBundleIdentifier: "com.googlecode.iterm2"
             )
         case .custom:
-            guard let path = settings.customTerminalPath, !path.isEmpty else { return nil }
+            guard let path = settings.customTerminalPath,
+                  !path.isEmpty,
+                  FileManager.default.fileExists(atPath: path) else { return nil }
             return URL(fileURLWithPath: path)
         }
     }

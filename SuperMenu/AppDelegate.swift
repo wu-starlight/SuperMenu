@@ -75,8 +75,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let buttonInWindow = button.convert(button.bounds, to: nil)
         let buttonOnScreen = window.convertToScreen(buttonInWindow)
 
-        // in: nil 时使用屏幕坐标，菜单的左上角落在该点，因此 y 取按钮底边。
-        let origin = NSPoint(x: buttonOnScreen.minX, y: buttonOnScreen.minY - 2)
+        // 状态栏窗口占满整个菜单栏高度，而按钮在其中上下各内缩几个点。
+        // 因此 y 取窗口底边（= 菜单栏底边），而不是按钮底边；再留 1pt 间隙。
+        let origin = NSPoint(x: buttonOnScreen.minX, y: window.frame.minY - 1)
         menu.popUp(positioning: nil, at: origin, in: nil)
     }
 
