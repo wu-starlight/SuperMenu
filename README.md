@@ -1,68 +1,77 @@
 # SuperMenu
 
-一个极简、高响应的 macOS 原生菜单栏启动器（纯 Swift + AppKit）。把
-`~/Library/Application Support/SuperMenu/Items` 目录树变成无限层级的多级菜单，
-支持替身/软链接、修饰键增强操作与全局快捷键。
+English | [简体中文](README.zh-CN.md)
 
-- 无 Dock 图标、无主窗口（`LSUIElement = YES`）
-- 无 Storyboard、无 SwiftUI，纯代码 AppKit
-- 无第三方依赖
-- App Sandbox 关闭
+A minimal, highly responsive native macOS menu bar launcher written in pure
+Swift + AppKit. It turns the directory tree at
+`~/Library/Application Support/SuperMenu/Items` into an unlimited-depth,
+multi-level menu, with alias/symlink resolution, modifier-key actions, and a
+global hotkey.
 
-## 目录结构
+- No Dock icon, no main window (`LSUIElement = YES`)
+- No Storyboard, no SwiftUI — 100% code-driven AppKit
+- No third-party dependencies
+- App Sandbox disabled
+
+## Project structure
 
 ```
-SuperMenu.xcodeproj/          手写的 Xcode 工程
+SuperMenu.xcodeproj/          Hand-written Xcode project
 SuperMenu/
-├─ Main.swift                 @main 入口（@MainActor）
-├─ AppDelegate.swift          状态栏、热键、设置窗口、开机自启
-├─ MenuManager.swift          懒加载多级菜单、替身解析、图标与点击动作
+├─ Main.swift                 @main entry point (@MainActor)
+├─ AppDelegate.swift          Status item, hotkey, settings window, launch at login
+├─ MenuManager.swift          Lazy multi-level menus, alias resolution, icons, click actions
 ├─ HotKeyManager.swift        Carbon RegisterEventHotKey
-├─ Settings.swift             UserDefaults 偏好
-├─ PreferencesWindowController.swift  设置面板
-├─ ShortcutRecorderView.swift 快捷键录制控件
-├─ MenuBarIconTemplate.pdf    菜单栏模板图标
-└─ Assets.xcassets/           App 图标（AppIcon）
-scripts/install.sh            构建 + 签名 + 安装到 /Applications
-docs/superpowers/plans/       实现计划
+├─ Settings.swift             UserDefaults-backed preferences
+├─ PreferencesWindowController.swift  Settings panel
+├─ ShortcutRecorderView.swift Shortcut recorders
+├─ Toast.swift                Transient HUD feedback
+├─ Localizable.xcstrings      String Catalog (English + Simplified Chinese)
+├─ MenuBarIconTemplate.pdf    Menu bar template icon
+└─ Assets.xcassets/           App icon (AppIcon)
+scripts/install.sh            Build + sign + install to /Applications
+docs/superpowers/plans/       Implementation plan
 ```
 
-## 构建与运行
+## Build and run
 
-命令行（调试）：
+Debug from the command line:
 
 ```bash
 xcodebuild -project SuperMenu.xcodeproj -target SuperMenu -configuration Debug build
 open build/Debug/SuperMenu.app
 ```
 
-正式安装（Release + 签名 + 放到 `/Applications`）：
+Release install (build + sign + install to `/Applications`):
 
 ```bash
 ./scripts/install.sh
 ```
 
-脚本会自动选择本机第一个可用的代码签名身份（优先 Apple Development /
-Developer ID Application），签名并安装到 `/Applications/SuperMenu.app`，
-然后启动。`./scripts/install.sh --no-launch` 只安装不启动。
+The script picks the first available code-signing identity on the machine
+(preferring Apple Development / Developer ID Application), signs the app,
+installs it to `/Applications/SuperMenu.app`, and launches it. Use
+`./scripts/install.sh --no-launch` to install without launching.
 
-或直接用 Xcode 打开 `SuperMenu.xcodeproj`，选择 `SuperMenu` scheme 运行。
-App 只出现在菜单栏，没有 Dock 图标。
+Alternatively, open `SuperMenu.xcodeproj` in Xcode and run the `SuperMenu`
+scheme. The app only appears in the menu bar; there is no Dock icon.
 
-> 退出：右键菜单里的「退出」，或 `killall SuperMenu`。
+> To quit: choose Quit from the right-click menu, or run `killall SuperMenu`.
 
-## 从零手动新建 Xcode 工程（可选）
+## Creating the Xcode project from scratch (optional)
 
-如果你想自己在 Xcode 里重建这个工程：
+If you want to rebuild the project in Xcode yourself:
 
-1. **New Project** → macOS → **App** → Product Name `SuperMenu`，Language **Swift**，
-   Interface 选 **Storyboard**（我们随后会把界面文件删掉）。
-2. 删除模板生成的 `Main.storyboard`、`ViewController.swift`、`SceneDelegate.swift`
-   （macOS 模板通常只有 `Main.storyboard` 和 `AppDelegate.swift`）。
-3. 在 **Project → Info** 里删除 `Main storyboard file base name`（`NSMainStoryboardFile`）
-   与 `Application Scene Manifest` 中与界面相关的条目。
-4. 把模板 `AppDelegate.swift` 里的 `@main` 与 `@NSApplicationMain` 去掉，
-   或直接删除模板文件，改用本项目的 `Main.swift`：
+1. **New Project** → macOS → **App** → Product Name `SuperMenu`, Language **Swift**,
+   Interface **Storyboard** (we will delete the UI files next).
+2. Delete the generated `Main.storyboard`, `ViewController.swift`, and
+   `SceneDelegate.swift` (the macOS template usually only has `Main.storyboard`
+   and `AppDelegate.swift`).
+3. In **Project → Info**, remove `Main storyboard file base name`
+   (`NSMainStoryboardFile`) and any UI-related entries in
+   `Application Scene Manifest`.
+4. Remove `@main` / `@NSApplicationMain` from the template `AppDelegate.swift`,
+   or delete the template file and use this project's `Main.swift`:
    ```swift
    @main
    @MainActor
@@ -76,130 +85,170 @@ App 只出现在菜单栏，没有 Dock 图标。
        }
    }
    ```
-   ⚠️ 不要再保留一个 `main.swift` 顶层代码文件，否则 `@main` 会冲突。
-5. **Info 标签页**：新增 `Application is agent (UIElement)` = **YES**（即 `LSUIElement`）。
-6. **Signing & Capabilities**：不要添加 App Sandbox。若模板自动加了，
-   点 **App Sandbox** 右侧的 × 删除，或删除 `*.entitlements` 文件并清空
-   `CODE_SIGN_ENTITLEMENTS`。
-7. **Build Settings**：`macOS Deployment Target` = 13.0；`Swift Language Version` = 5.0。
-8. 把 `SuperMenu/` 下的 7 个 Swift 文件加入 target 的 Compile Sources。
+   ⚠️ Do not keep a top-level `main.swift` file as well, or `@main` will conflict.
+5. **Info tab**: add `Application is agent (UIElement)` = **YES** (`LSUIElement`).
+6. **Signing & Capabilities**: do not add App Sandbox. If the template added it
+   automatically, click the × next to **App Sandbox**, or delete the
+   `*.entitlements` file and clear `CODE_SIGN_ENTITLEMENTS`.
+7. **Build Settings**: `macOS Deployment Target` = 13.0;
+   `Swift Language Version` = 5.0.
+8. Add the 8 Swift files under `SuperMenu/` to the target's Compile Sources.
 
-## 使用
+## Usage
 
-- **左键点击菜单栏图标**：弹出文件列表（`Items` 目录）。
-- **右键点击菜单栏图标**：弹出其他操作（打开配置文件夹 / 设置 / 退出）。
-- **点击普通文件/App/`.webloc`**：`NSWorkspace.open` 打开。
-- **⌘ + 鼠标左键**（可在设置中改）：把该项的完整路径复制到剪贴板。
-- **⌥ + 鼠标左键**（可在设置中改）：用配置的终端打开目录（文件则打开父目录）。
-- **文件夹**：悬停展开子菜单。若要执行「显示/终端」操作，先按住对应修饰键再悬停或点击该文件夹，
-  文件夹会临时变成可点击项。
-- **全局快捷键**（默认 `⌃⌥M`）：在鼠标当前位置弹出文件列表。
+- **Left-click the menu bar icon**: show the file list (the `Items` directory).
+- **Right-click the menu bar icon**: show other actions (Open Items Folder /
+  Settings / Quit).
+- **Click a file / app / `.webloc`**: open it with `NSWorkspace.open`.
+- **⌘ + left-click** (configurable in Settings): copy the item's full path to
+  the clipboard.
+- **⌥ + left-click** (configurable in Settings): open the folder in the
+  configured terminal (for files, open the parent folder).
+- **Folders**: hover to expand a submenu. To run the copy-path / terminal action
+  on a folder, hold the modifier first and then hover or click the folder; the
+  folder temporarily becomes a clickable item.
+- **Global hotkey** (default `⌃⌥M`): show the file list at the current mouse
+  location.
 
-## 配置目录
+## Configuration directory
 
 ```
 ~/Library/Application Support/SuperMenu/Items
 ```
 
-首次启动自动创建。往里放文件、文件夹、替身（alias）或软链接（symlink）：
+Created automatically on first launch. Put files, folders, aliases, or symlinks
+inside:
 
-- 指向文件夹的替身/软链会变成可展开的子菜单，支持无限层级（按需读取）。
-- 指向文件/App/`.webloc` 的替身/软链作为可点击叶子节点。
-- 目标已失效的替身显示为「名字（无效）」，且不可点击。
-- 隐藏文件默认不显示，可在设置中开启。
+- Aliases/symlinks to folders become expandable submenus with unlimited depth
+  (loaded on demand).
+- Aliases/symlinks to files, apps, or `.webloc` bookmarks become clickable leaf
+  items.
+- Aliases with missing targets appear as "name (Invalid)" and are disabled.
+- Hidden files are hidden by default; enable them in Settings.
 
-## 设置项
+## Settings
 
-设置窗口分为 **常规** 与 **快捷键** 两个 tab。
+The settings window has two tabs: **General** and **Shortcuts**.
 
-| 设置 | 所在 tab | 说明 |
-|------|----------|------|
-| 显示隐藏文件 | 常规 | 控制菜单是否列出 `.` 开头的文件 |
-| 图标大小 | 常规 | 菜单项图标 16 / 32 pt（XMenu 的 Small / Big 效果） |
-| 菜单栏标题 | 常规 | 图标 / 文字 / 图标 + 文字 |
-| 排序 | 常规 | 文件夹在前 / 文件夹在后 / 仅按名称（`localizedStandardCompare`） |
-| 终端 | 常规 | Terminal / iTerm / 自定义 `.app` |
-| 开机自启 | 常规 | 通过 `SMAppService` 注册 |
-| 显示菜单（全局快捷键） | 快捷键 | 默认 `⌃⌥M`，点击后按下新组合键即可 |
-| 复制完整路径 | 快捷键 | 只录制修饰键，显示为「⌘ + 鼠标左键」，默认 ⌘ |
-| 在终端中打开 | 快捷键 | 只录制修饰键，显示为「⌥ + 鼠标左键」，默认 ⌥ |
+| Setting | Tab | Description |
+|---------|-----|-------------|
+| Show Hidden Files | General | Whether entries starting with `.` are listed |
+| Icon Size | General | Menu item icons at 16 / 32 pt (like XMenu's Small / Big) |
+| Menu Bar Title | General | Icon / Text / Icon + Text |
+| Sort | General | Folders first / Folders last / Name only (`localizedStandardCompare`) |
+| Terminal | General | Terminal / iTerm / custom `.app` |
+| Start at Login | General | Registered via `SMAppService` |
+| Show Menu (Global Hotkey) | Shortcuts | Default `⌃⌥M`; click the recorder and press a new combo |
+| Copy Full Path | Shortcuts | Modifier-only; displayed as "⌘ + Left Click" (default ⌘) |
+| Open in Terminal | Shortcuts | Modifier-only; displayed as "⌥ + Left Click" (default ⌥) |
 
-## 本地化
+## Localization
 
-- 支持语言：**English**（开发/回退语言）、**简体中文**（`zh-Hans`）。
-  中文系统显示中文，其它语言回退英文；缺失的 key 不会暴露给用户。
-- 全部 UI 文案集中在 `SuperMenu/Localizable.xcstrings`（String Catalog），
-  代码中通过 `String(localized: "语义 key")` 引用。
-- 品牌名 `SuperMenu`、文件路径、快捷键、文件名不翻译。
-- 新增语言：在 Xcode 中打开 String Catalog 添加语言并补翻译即可。
-- 手动验证语言：
+- Languages: **English** (development/fallback) and **Simplified Chinese**
+  (`zh-Hans`). Chinese systems show Chinese; other languages fall back to
+  English, so missing keys are never shown to users.
+- All UI copy lives in `SuperMenu/Localizable.xcstrings` (String Catalog) and is
+  referenced in code via `String(localized: "semantic key")`.
+- The brand name `SuperMenu`, file paths, shortcuts, and file names are not
+  translated.
+- To add a language, open the String Catalog in Xcode, add the language, and
+  translate the keys.
+- Verify languages manually:
 
 ```bash
 ./build/Debug/SuperMenu.app/Contents/MacOS/SuperMenu -AppleLanguages '(en)'
 ./build/Debug/SuperMenu.app/Contents/MacOS/SuperMenu -AppleLanguages '(zh-Hans)'
 ```
 
-## 体验细节
+## UX details
 
-- **复制反馈**：⌘+点击复制路径后，鼠标附近会显示约 1 秒的「已复制路径」HUD。
-- **终端提示**：iTerm 未安装、自定义终端路径失效时，设置页终端项下方会显示原因；
-  菜单里触发时也会提示「未找到可用的终端」，不再只是静默失败。
-- **开机自启实时回显**：设置页会显示系统真实状态（已启用 / 需要授权），
-  注册失败时复选框会自动回弹。
-- **图标缓存与异步加载**：菜单图标会缓存；超过 80 项的目录改为后台异步加载图标，
-  避免首次展开时卡住主线程。
+- **Copy feedback**: after ⌘+click copies a path, a "Path Copied" HUD appears
+  near the mouse for about 1 second.
+- **Terminal hints**: if iTerm is missing or a custom terminal path is invalid,
+  the Settings window explains why under the Terminal row; triggering it from
+  the menu shows "No Terminal Available" instead of failing silently.
+- **Live launch-at-login status**: Settings shows the real system state
+  (Enabled / needs approval); the checkbox reverts automatically if registration
+  fails.
+- **Icon cache and async loading**: menu icons are cached; folders with more
+  than 80 items load icons asynchronously to keep the first expansion
+  responsive.
 
-## 菜单栏图标
+## Menu bar icon
 
-- 默认使用 SF Symbol `square.grid.2x2`。
-- 想换自定义图标：把一个**模板图**（单色 + 透明）`MenuBarIconTemplate.pdf`
-  放进 App bundle 的 `Resources`，代码会优先加载它。建议 18×18 pt 画布。
-- PDF 矢量或 `@1x/@2x` PNG 均可；不要用彩色图标，菜单栏深色/高亮时会很脏。
+- Uses the SF Symbol `square.grid.2x2` by default.
+- To use a custom icon, add a **template image** (single color + alpha) named
+  `MenuBarIconTemplate.pdf` to the app bundle's `Resources`; the code prefers it.
+  An 18×18 pt canvas is recommended.
+- PDF vector or `@1x/@2x` PNG both work; avoid color icons, which look bad in
+  dark/highlighted menu bars.
 
-## 已知限制
+## Known limitations
 
-- **菜单项图标**：macOS 27 起 AppKit 默认会隐藏菜单项图标，代码里已显式设置
-  `preferredImageVisibility = .visible`，因此图标会随「图标大小」一起缩放显示。
-- **文件夹的修饰键点击**：AppKit 对挂了 `submenu` 的项会走内部的 `submenuAction:`，
-  父项 action 不会触发。实现上会在 `willHighlight` 时临时摘掉 submenu，使修饰键点击生效；
-  因此需要**先按住修饰键再悬停/点击该文件夹**。先展开子菜单再按修饰键不会追溯改变。
-- **全局快捷键**：组合键被其他应用占用时注册会失败。设置面板会显示
-  「⚠️ 注册失败」，并且**保留原来能用的快捷键**（不会把坏组合持久化）。
-  应用本身不受影响，换一个组合键即可。
-- **开机自启**：`SMAppService.mainApp` 要求 App 位于 `/Applications` 且已签名。
-  用 `./scripts/install.sh` 安装后可正常注册（已实测状态 `.notFound(3)` →
-  `.enabled(1)`；注销后回到 `.notRegistered(0)`）。从 Xcode 的 DerivedData
-  直接运行时注册通常会失败。启动时以 `SMAppService` 的真实状态回写设置；
-  如果你在「系统设置 → 登录项」里手动关闭了它，本应用不会在你改其他设置时又偷偷打开。
-- **不可读目录**：菜单显示置灰的「无法读取」，而不是误报为空。
-- **App 沙盒**：本工具需要访问任意本地目录、解析替身、调用外部应用，
-  因此没有开启 Sandbox。若你启用沙盒，上述功能会被系统拦截。
-- **辅助功能权限**：全局快捷键不需要辅助功能权限；但用脚本模拟按键
-  （如 `osascript ... key code`）需要给运行脚本的程序授权。
+- **Menu item icons**: starting with macOS 27, AppKit hides menu item images by
+  default. The code explicitly sets `preferredImageVisibility = .visible`, so
+  icons render and scale with the icon size setting.
+- **Modifier-click on folders**: AppKit routes an item with a `submenu` through
+  its internal `submenuAction:`, so the parent's action never fires. The
+  implementation temporarily removes the submenu in `willHighlight` to make
+  modifier-click work; therefore you must **hold the modifier before
+  hovering/clicking the folder**. Pressing the modifier after the submenu is
+  already open does not retroactively change it.
+- **Global hotkey**: registration fails if another app owns the combination.
+  Settings shows "⚠️ Registration failed" and **keeps the previously working
+  shortcut** (the bad combination is not persisted). The app itself keeps
+  working; choose another combination.
+- **Launch at login**: `SMAppService.mainApp` requires the app to live in
+  `/Applications` and be signed. Installing with `./scripts/install.sh`
+  registers successfully (verified: `.notFound(3)` → `.enabled(1)`, and
+  `.notRegistered(0)` after unregistering). Registering from an Xcode
+  DerivedData build usually fails. On launch, the stored setting is reconciled
+  with the real `SMAppService` status; if you disable it in
+  System Settings → Login Items, the app will not silently re-enable it when
+  other settings change.
+- **Unreadable directories**: the menu shows a disabled "Cannot Read" item
+  instead of falsely reporting an empty folder.
+- **App Sandbox**: this tool needs to access arbitrary local directories,
+  resolve aliases, and launch external apps, so the sandbox is disabled.
+  Enabling it will block those features.
+- **Accessibility permission**: the global hotkey does not require Accessibility
+  permission; simulating keystrokes from scripts (e.g. `osascript ... key code`)
+  does require granting permission to the script runner.
 
-## 验证记录
+## Verification notes
 
-- `xcodebuild ... clean build` → **BUILD SUCCEEDED**，无编译警告（仅 AppIntents 元数据提示）。
-- `LSUIElement = true`，`LSMinimumSystemVersion = 13.0`。
-- 启动后进程常驻，自动创建 `Items` 目录。
-- 菜单项图标运行时检查：`image=true`、`preferredImageVisibility=1`（macOS 27 显式可见），
-  32 pt 时图标按 32×32 显示。
-- 菜单结构：左键文件菜单不再包含文件夹操作项；右键菜单为
-  「打开配置文件夹 / 设置… / 退出」。
-- 设置窗口：2 个 tab（`常规`、`快捷键`）。
-- **App 图标**：`Assets.xcassets/AppIcon` 含 16–1024 全部 10 个尺寸；
-  构建后 `CFBundleIconName=AppIcon`，并生成 `AppIcon.icns` + `Assets.car`。
-- **签名与安装**：`./scripts/install.sh` 使用本机 Apple Development 身份签名，
-  `codesign --verify --deep --strict` 通过，安装到 `/Applications/SuperMenu.app` 并运行。
-- **开机自启实测**：`SMAppService.mainApp` 注册成功（`.notFound(3)` → `.enabled(1)`），
-  注销成功（→ `.notRegistered(0)`）。
-- **体验打磨实测**：后台线程调用 `NSWorkspace.icon(forFile:)` 正常；
-  100 项目录图标异步加载（初始无图标 → 1.5s 后全部就绪）；
-  Toast 窗口正常构建并显示（117×38）；设置窗口仍为 452×468。
-- **本地化实测**：`Localizable.xcstrings` 编译出 `en.lproj` 与 `zh-Hans.lproj`；
-  分别以 `-AppleLanguages '(en)'` / `'(zh-Hans)'` 运行，菜单、枚举名、设置窗口
-  标题与尺寸均正确。
-- 冒烟测试（临时 DEBUG 钩子，已移除）覆盖文件夹、软链、破链、嵌套、无权限目录，
-  以及 `.app` 作为叶子节点、文件夹排在前面、`.txt` 扩展名隐藏。
-- 首轮独立代码审查发现的问题均已修复（开机自启重入、修饰键点击、不可读目录、
-  热键回滚、⌘Q 录制、通知风暴）。
+- `xcodebuild ... clean build` → **BUILD SUCCEEDED**, no compiler warnings (only
+  the AppIntents metadata notice).
+- `LSUIElement = true`, `LSMinimumSystemVersion = 13.0`.
+- The process stays resident after launch and creates the `Items` directory
+  automatically.
+- Runtime check of menu item icons: `image=true`, `preferredImageVisibility=1`
+  (explicitly visible on macOS 27); at 32 pt icons render at 32×32.
+- Menu structure: the left-click file menu no longer contains folder action
+  items; the right-click menu is "Open Items Folder / Settings… / Quit".
+- Settings window: 2 tabs (`General`, `Shortcuts`).
+- **App icon**: `Assets.xcassets/AppIcon` contains all 10 sizes from 16 to 1024;
+  the build sets `CFBundleIconName=AppIcon` and produces `AppIcon.icns` +
+  `Assets.car`.
+- **Signing and install**: `./scripts/install.sh` signs with the machine's Apple
+  Development identity, passes `codesign --verify --deep --strict`, installs to
+  `/Applications/SuperMenu.app`, and launches it.
+- **Launch at login verified**: `SMAppService.mainApp` registers
+  (`.notFound(3)` → `.enabled(1)`) and unregisters (→ `.notRegistered(0)`).
+- **UX polish verified**: `NSWorkspace.icon(forFile:)` works on a background
+  thread; a 100-item folder loads icons asynchronously (none initially → all
+  present after 1.5s); the Toast window builds and appears (117×38); the
+  Settings window remains 452×468.
+- **Localization verified**: `Localizable.xcstrings` compiles to `en.lproj` and
+  `zh-Hans.lproj`; running with `-AppleLanguages '(en)'` / `'(zh-Hans)'`
+  localizes menus, enum names, and the Settings window title and size correctly.
+- Smoke tests (with temporary DEBUG hooks, since removed) covered folders,
+  symlinks, broken links, nesting, and unreadable directories, as well as `.app`
+  leaf handling, folders-first sorting, and `.txt` extension hiding.
+- All findings from the first independent code review were fixed (launch-at-login
+  re-entry, modifier-click, unreadable directories, hotkey rollback, ⌘Q
+  recording, notification storms).
+
+## License
+
+[MIT](LICENSE)
