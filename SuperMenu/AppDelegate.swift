@@ -63,10 +63,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             || (event?.modifierFlags.contains(.control) ?? false)
 
         let menu = isRightClick ? menuManager.otherMenu : menuManager.fileMenu
-        popUpMenu(menu)
+        popUpMenu(menu, below: sender)
     }
 
-    private func popUpMenu(_ menu: NSMenu) {
+    /// 把菜单锚定在状态栏图标正下方，而不是鼠标位置——
+    /// 点击图标时鼠标就在菜单栏上，用鼠标位置会把菜单盖到菜单栏上。
+    private func popUpMenu(_ menu: NSMenu, below button: NSStatusBarButton) {
+        NSApp.activate(ignoringOtherApps: true)
+        guard let window = button.window else { return }
+
+        let buttonInWindow = button.convert(button.bounds, to: nil)
+        let buttonOnScreen = window.convertToScreen(buttonInWindow)
+
+        // in: nil 时使用屏幕坐标，菜单的左上角落在该点，因此 y 取按钮底边。
+        let origin = NSPoint(x: buttonOnScreen.minX, y: buttonOnScreen.minY - 2)
+        menu.popUp(positioning: nil, at: origin, in: nil)
+    }
+
+    private func popUpMenuAtCursor(_ menu: NSMenu) {
         NSApp.activate(ignoringOtherApps: true)
         menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
     }
@@ -118,7 +132,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// 快捷键触发时，在鼠标当前位置弹出文件列表。
     func showMenuAtCursor() {
-        popUpMenu(menuManager.fileMenu)
+        popUpMenuAtCursor(menuManager.fileMenu)
     }
 
     // MARK: 设置窗口
