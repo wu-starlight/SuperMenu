@@ -5,12 +5,15 @@ import Carbon
 
 enum ShortcutFormatter {
     static func display(keyCode: UInt32, carbonModifiers: UInt32) -> String {
+        displayModifiers(carbonModifiers) + keyName(for: keyCode)
+    }
+
+    static func displayModifiers(_ carbonModifiers: UInt32) -> String {
         var text = ""
         if carbonModifiers & UInt32(controlKey) != 0 { text += "⌃" }
         if carbonModifiers & UInt32(optionKey)  != 0 { text += "⌥" }
         if carbonModifiers & UInt32(shiftKey)   != 0 { text += "⇧" }
         if carbonModifiers & UInt32(cmdKey)     != 0 { text += "⌘" }
-        text += keyName(for: keyCode)
         return text
     }
 
@@ -18,7 +21,7 @@ enum ShortcutFormatter {
         keyNames[Int(keyCode)] ?? "Key\(keyCode)"
     }
 
-    /// NSEvent 的修饰键 → Carbon `RegisterEventHotKey` 使用的修饰键位。
+    /// NSEvent 的修饰键 → Carbon `RegisterEventHotKey` / 自定义鼠标修饰键使用的位。
     static func carbonModifiers(from flags: NSEvent.ModifierFlags) -> UInt32 {
         var mods: UInt32 = 0
         if flags.contains(.control) { mods |= UInt32(controlKey) }
@@ -47,7 +50,7 @@ enum ShortcutFormatter {
     ]
 }
 
-// MARK: - 快捷键录制控件
+// MARK: - 快捷键录制控件（修饰键 + 普通键）
 
 /// 点击后进入录制状态，按下「修饰键 + 任意键」即写回。
 /// 至少要带 ⌘/⌥/⌃ 之一，避免把单个字符注册成全局快捷键而干扰正常输入。
@@ -72,37 +75,12 @@ final class ShortcutRecorderView: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        let path = NSBezierPath(
-            roundedRect: bounds.insetBy(dx: 1, dy: 1),
-            xRadius: 6,
-            yRadius: 6
-        )
-        NSColor.controlBackgroundColor.setFill()
-        path.fill()
-        (isRecording ? NSColor.controlAccentColor : NSColor.separatorColor).setStroke()
-        path.lineWidth = 1
-        path.stroke()
+        RecorderChrome.drawBezel(in: bounds, isRecording: isRecording)
 
-        let text: String
-        if isRecording {
-            text = "按下快捷键…"
-        } else {
-            text = ShortcutFormatter.display(keyCode: keyCode, carbonModifiers: carbonModifiers)
-        }
-
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: 13),
-            .foregroundColor: NSColor.labelColor
-        ]
-        let nsText = text as NSString
-        let size = nsText.size(withAttributes: attributes)
-        let rect = NSRect(
-            x: (bounds.width - size.width) / 2,
-            y: (bounds.height - size.height) / 2,
-            width: size.width,
-            height: size.height
-        )
-        nsText.draw(in: rect, withAttributes: attributes)
+        let text = isRecording
+            ? "按下快捷键…"
+            : ShortcutFormatter.display(keyCode: keyCode, carbonModifiers: carbonModifiers)
+        RecorderChrome.drawCentered(text, in: bounds)
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -142,5 +120,107 @@ final class ShortcutRecorderView: NSView {
             keyDown(with: event)
         }
         return true
+    }
+}
+
+// MARK: - 修饰键录制控件（只录修饰键，配合鼠标左键）
+
+/// 用于「⌘ + 鼠标左键」这类操作：只录制修饰键，不录制普通按键。
+/// 显示为「⌘ + 鼠标左键」。
+@MainActor
+final class ModifierRecorderView: NSView {
+    var carbonModifiers: UInt32 = 0 {
+        didSet { needsDisplay = true }
+    }
+
+    var onChange: ((UInt32) -> Void)?
+
+    private var isRecording = false
+    private var changedDuringFocus = false
+
+    override var acceptsFirstResponder: Bool { true }
+
+    override var intrinsicContentSize: NSSize {
+        NSSize(width: 220, height: 26)
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        RecorderChrome.drawBezel(in: bounds, isRecording: isRecording)
+
+        let text: String
+        if isRecording && !changedDuringFocus {
+            text = "请按下修饰键…"
+        } else {
+            text = ShortcutFormatter.displayModifiers(carbonModifiers) + " + 鼠标左键"
+        }
+        RecorderChrome.drawCentered(text, in: bounds)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        window?.makeFirstResponder(self)
+    }
+
+    override func becomeFirstResponder() -> Bool {
+        isRecording = true
+        changedDuringFocus = false
+        needsDisplay = true
+        return super.becomeFirstResponder()
+    }
+
+    override func resignFirstResponder() -> Bool {
+        isRecording = false
+        needsDisplay = true
+        return super.resignFirstResponder()
+    }
+
+    override func flagsChanged(with event: NSEvent) {
+        let modifiers = ShortcutFormatter.carbonModifiers(from: event.modifierFlags)
+        guard modifiers != 0 else { return }
+
+        changedDuringFocus = true
+        carbonModifiers = modifiers
+        onChange?(modifiers)
+        needsDisplay = true
+    }
+
+    override func keyDown(with event: NSEvent) {
+        if event.keyCode == 53 { // Esc
+            window?.makeFirstResponder(nil)
+        }
+    }
+}
+
+// MARK: - 录制控件的绘制
+
+private enum RecorderChrome {
+    @MainActor
+    static func drawBezel(in bounds: NSRect, isRecording: Bool) {
+        let path = NSBezierPath(
+            roundedRect: bounds.insetBy(dx: 1, dy: 1),
+            xRadius: 6,
+            yRadius: 6
+        )
+        NSColor.controlBackgroundColor.setFill()
+        path.fill()
+        (isRecording ? NSColor.controlAccentColor : NSColor.separatorColor).setStroke()
+        path.lineWidth = 1
+        path.stroke()
+    }
+
+    @MainActor
+    static func drawCentered(_ text: String, in bounds: NSRect) {
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 13),
+            .foregroundColor: NSColor.labelColor
+        ]
+        let nsText = text as NSString
+        let size = nsText.size(withAttributes: attributes)
+        let rect = NSRect(
+            x: (bounds.width - size.width) / 2,
+            y: (bounds.height - size.height) / 2,
+            width: size.width,
+            height: size.height
+        )
+        nsText.draw(in: rect, withAttributes: attributes)
     }
 }

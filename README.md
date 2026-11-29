@@ -73,17 +73,14 @@ App 只出现在菜单栏，没有 Dock 图标。
 
 ## 使用
 
-- **点击菜单栏图标**：展开 `Items` 目录。
+- **左键点击菜单栏图标**：弹出文件列表（`Items` 目录）。
+- **右键点击菜单栏图标**：弹出其他操作（打开配置文件夹 / 设置 / 退出）。
 - **点击普通文件/App/`.webloc`**：`NSWorkspace.open` 打开。
-- **⌘ + 点击文件**：在 Finder 中定位并高亮该文件。
-- **⌥ + 点击文件**：用配置的终端打开其所在目录。
-- **文件夹**：悬停展开子菜单；子菜单顶部固定提供
-  「在 Finder 中显示」与「在终端中打开」两项。
-  > 说明：给菜单项挂了 `submenu` 后，AppKit 会把点击交给内部的 `submenuAction:`，
-  父项自己的 action 不会被调用，所以 ⌘/⌥ 点击**文件夹行**无法生效；
-  把这两个操作放进子菜单是稳定可靠的做法。
-- **全局快捷键**（默认 `⌃⌥M`）：在鼠标当前位置弹出菜单。
-- 菜单底部：打开配置文件夹 / 设置… / 退出。
+- **⌘ + 鼠标左键**（可在设置中改）：在 Finder 中定位并高亮该项。
+- **⌥ + 鼠标左键**（可在设置中改）：用配置的终端打开目录（文件则打开父目录）。
+- **文件夹**：悬停展开子菜单。若要执行「显示/终端」操作，先按住对应修饰键再悬停或点击该文件夹，
+  文件夹会临时变成可点击项。
+- **全局快捷键**（默认 `⌃⌥M`）：在鼠标当前位置弹出文件列表。
 
 ## 配置目录
 
@@ -100,15 +97,19 @@ App 只出现在菜单栏，没有 Dock 图标。
 
 ## 设置项
 
-| 设置 | 说明 |
-|------|------|
-| 显示隐藏文件 | 控制菜单是否列出 `.` 开头的文件 |
-| 图标大小 | 菜单项图标 16 / 32 pt |
-| 菜单栏标题 | 图标 / 文字 / 图标 + 文字 |
-| 排序 | 文件夹在前 / 文件夹在后 / 仅按名称（`localizedStandardCompare`） |
-| 终端 | Terminal / iTerm / 自定义 `.app` |
-| 全局快捷键 | 点击后按下新组合键即可；默认 `⌃⌥M`，需含 ⌘/⌥/⌃ |
-| 开机自启 | 通过 `SMAppService` 注册 |
+设置窗口分为 **常规** 与 **快捷键** 两个 tab。
+
+| 设置 | 所在 tab | 说明 |
+|------|----------|------|
+| 显示隐藏文件 | 常规 | 控制菜单是否列出 `.` 开头的文件 |
+| 图标大小 | 常规 | 菜单项图标 16 / 32 pt（XMenu 的 Small / Big 效果） |
+| 菜单栏标题 | 常规 | 图标 / 文字 / 图标 + 文字 |
+| 排序 | 常规 | 文件夹在前 / 文件夹在后 / 仅按名称（`localizedStandardCompare`） |
+| 终端 | 常规 | Terminal / iTerm / 自定义 `.app` |
+| 开机自启 | 常规 | 通过 `SMAppService` 注册 |
+| 显示菜单（全局快捷键） | 快捷键 | 默认 `⌃⌥M`，点击后按下新组合键即可 |
+| 在 Finder 中显示 | 快捷键 | 只录制修饰键，显示为「⌘ + 鼠标左键」，默认 ⌘ |
+| 在终端中打开 | 快捷键 | 只录制修饰键，显示为「⌥ + 鼠标左键」，默认 ⌥ |
 
 ## 菜单栏图标
 
@@ -119,10 +120,14 @@ App 只出现在菜单栏，没有 Dock 图标。
 
 ## 已知限制
 
+- **菜单项图标**：macOS 27 起 AppKit 默认会隐藏菜单项图标，代码里已显式设置
+  `preferredImageVisibility = .visible`，因此图标会随「图标大小」一起缩放显示。
+- **文件夹的修饰键点击**：AppKit 对挂了 `submenu` 的项会走内部的 `submenuAction:`，
+  父项 action 不会触发。实现上会在 `willHighlight` 时临时摘掉 submenu，使修饰键点击生效；
+  因此需要**先按住修饰键再悬停/点击该文件夹**。先展开子菜单再按修饰键不会追溯改变。
 - **全局快捷键**：组合键被其他应用占用时注册会失败。设置面板会显示
   「⚠️ 注册失败」，并且**保留原来能用的快捷键**（不会把坏组合持久化）。
   应用本身不受影响，换一个组合键即可。
-- **文件夹的 ⌘/⌥ 点击**：见上文，操作放在文件夹子菜单顶部，而不是文件夹行本身。
 - **开机自启**：`SMAppService.mainApp` 要求 App 位于 `/Applications` 且已签名。
   从 Xcode 的 DerivedData 直接运行时，注册通常会失败（控制台会记录错误）。
   正式使用请把 `SuperMenu.app` 拷到 `/Applications` 并至少做 ad-hoc 签名后运行。
@@ -139,29 +144,12 @@ App 只出现在菜单栏，没有 Dock 图标。
 - `xcodebuild ... clean build` → **BUILD SUCCEEDED**，无编译警告（仅 AppIntents 元数据提示）。
 - `LSUIElement = true`，`LSMinimumSystemVersion = 13.0`。
 - 启动后进程常驻，自动创建 `Items` 目录。
-- 冒烟测试（临时 DEBUG 钩子，已移除）覆盖文件夹、软链、破链、嵌套、无权限目录：
-
-```
-01_Folder [enabled=true, submenu=true]
-    在 Finder 中显示 [enabled=true, submenu=false]
-    在终端中打开 [enabled=true, submenu=false]
-    Nested [enabled=true, submenu=true]
-        在 Finder 中显示 [enabled=true, submenu=false]
-        在终端中打开 [enabled=true, submenu=false]
-        deep [enabled=true, submenu=false]
-link_to_folder [enabled=true, submenu=true]
-    ...
-locked [enabled=true, submenu=true]
-    ...
-    无法读取 [enabled=false, submenu=false]
-broken_link（无效） [enabled=false, submenu=false]
-Notes [enabled=true, submenu=false]
-打开配置文件夹 [enabled=true, submenu=false]
-设置… [enabled=true, submenu=false]
-退出 [enabled=true, submenu=false]
-```
-
-- 设置窗口可正常构建（frame 460×712）。
-- 首轮独立代码审查发现并已修复：开机自启被无关设置反复触发、文件夹上的
-  ⌘/⌥ 点击被 submenu 拦截、不可读目录误报为空、热键失败丢失旧快捷键、
-  录制 ⌘Q 会退出 App、终端切换重复通知。
+- 菜单项图标运行时检查：`image=true`、`preferredImageVisibility=1`（macOS 27 显式可见），
+  32 pt 时图标按 32×32 显示。
+- 菜单结构：左键文件菜单不再包含文件夹操作项；右键菜单为
+  「打开配置文件夹 / 设置… / 退出」。
+- 设置窗口：2 个 tab（`常规`、`快捷键`）。
+- 冒烟测试（临时 DEBUG 钩子，已移除）覆盖文件夹、软链、破链、嵌套、无权限目录，
+  以及 `.app` 作为叶子节点、文件夹排在前面、`.txt` 扩展名隐藏。
+- 首轮独立代码审查发现的问题均已修复（开机自启重入、修饰键点击、不可读目录、
+  热键回滚、⌘Q 录制、通知风暴）。

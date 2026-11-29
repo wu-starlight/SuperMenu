@@ -17,7 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setupMainMenu()
         setupStatusItem()
 
-        menuManager = MenuManager(rootMenu: statusItem.menu!)
+        menuManager = MenuManager(fileMenu: NSMenu(), otherMenu: NSMenu())
 
         updateStatusItemAppearance()
         registerHotKey()
@@ -47,9 +47,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func setupStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        let menu = NSMenu()
-        item.menu = menu
+
+        if let button = item.button {
+            button.target = self
+            button.action = #selector(statusItemClicked(_:))
+            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        }
+
         statusItem = item
+    }
+
+    @objc private func statusItemClicked(_ sender: NSStatusBarButton) {
+        let event = NSApp.currentEvent
+        let isRightClick = event?.type == .rightMouseUp
+            || (event?.modifierFlags.contains(.control) ?? false)
+
+        let menu = isRightClick ? menuManager.otherMenu : menuManager.fileMenu
+        popUpMenu(menu)
+    }
+
+    private func popUpMenu(_ menu: NSMenu) {
+        NSApp.activate(ignoringOtherApps: true)
+        menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
     }
 
     private func updateStatusItemAppearance() {
@@ -97,11 +116,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// 在鼠标当前位置弹出主菜单。
+    /// 快捷键触发时，在鼠标当前位置弹出文件列表。
     func showMenuAtCursor() {
-        NSApp.activate(ignoringOtherApps: true)
-        guard let menu = statusItem.menu else { return }
-        menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+        popUpMenu(menuManager.fileMenu)
     }
 
     // MARK: 设置窗口

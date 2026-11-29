@@ -59,6 +59,13 @@ enum IconSize: Int, CaseIterable {
     }
 }
 
+// MARK: - 鼠标点击触发的操作
+
+enum ClickAction {
+    case reveal
+    case terminal
+}
+
 // MARK: - 偏好设置
 
 /// 全部偏好都存放在 UserDefaults。任何一次 set 都会立即持久化并广播
@@ -76,6 +83,12 @@ final class Settings {
     static let defaultHotKeyCode: UInt32 = 46
     static let defaultHotKeyModifiers: UInt32 = 4096 | 2048
 
+    /// 默认「在 Finder 中显示」= ⌘ + 鼠标左键（cmdKey = 256）。
+    static let defaultRevealModifiers: UInt32 = 256
+
+    /// 默认「在终端中打开」= ⌥ + 鼠标左键（optionKey = 2048）。
+    static let defaultTerminalModifiers: UInt32 = 2048
+
     private let defaults: UserDefaults
 
     private enum Key {
@@ -88,6 +101,8 @@ final class Settings {
         static let launchAtLogin      = "launchAtLogin"
         static let hotKeyCode         = "hotKeyCode"
         static let hotKeyModifiers    = "hotKeyModifiers"
+        static let revealModifiers    = "revealModifiers"
+        static let terminalModifiers  = "terminalModifiers"
     }
 
     private init(defaults: UserDefaults = .standard) {
@@ -100,7 +115,9 @@ final class Settings {
             Key.menuTitleStyle:     MenuTitleStyle.iconOnly.rawValue,
             Key.launchAtLogin:      false,
             Key.hotKeyCode:         Int(Settings.defaultHotKeyCode),
-            Key.hotKeyModifiers:    Int(Settings.defaultHotKeyModifiers)
+            Key.hotKeyModifiers:    Int(Settings.defaultHotKeyModifiers),
+            Key.revealModifiers:    Int(Settings.defaultRevealModifiers),
+            Key.terminalModifiers:  Int(Settings.defaultTerminalModifiers)
         ])
     }
 
@@ -166,6 +183,18 @@ final class Settings {
         set { defaults.set(Int(newValue), forKey: Key.hotKeyModifiers); changed() }
     }
 
+    /// 「在 Finder 中显示」的鼠标修饰键（Carbon 位）。
+    var revealModifiers: UInt32 {
+        get { UInt32(defaults.integer(forKey: Key.revealModifiers)) }
+        set { defaults.set(Int(newValue), forKey: Key.revealModifiers); changed() }
+    }
+
+    /// 「在终端中打开」的鼠标修饰键（Carbon 位）。
+    var terminalModifiers: UInt32 {
+        get { UInt32(defaults.integer(forKey: Key.terminalModifiers)) }
+        set { defaults.set(Int(newValue), forKey: Key.terminalModifiers); changed() }
+    }
+
     /// 一次性写入快捷键的键码和修饰键，只广播一次变更（避免重新注册两次）。
     func setHotKey(code: UInt32, modifiers: UInt32) {
         defaults.set(Int(code), forKey: Key.hotKeyCode)
@@ -196,5 +225,16 @@ final class Settings {
         if !FileManager.default.fileExists(atPath: url.path) {
             try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         }
+    }
+}
+
+extension Settings {
+    /// 根据当前按住的修饰键判断应该执行哪个点击操作。
+    /// 只有与设置完全一致时才触发，避免普通点击误判。
+    func clickAction(for carbonModifiers: UInt32) -> ClickAction? {
+        guard carbonModifiers != 0 else { return nil }
+        if carbonModifiers == revealModifiers { return .reveal }
+        if carbonModifiers == terminalModifiers { return .terminal }
+        return nil
     }
 }

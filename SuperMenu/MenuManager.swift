@@ -35,15 +35,23 @@ final class MenuManager: NSObject, NSMenuDelegate {
         let title: String
     }
 
-    private let rootMenu: NSMenu
-    private let settings = Settings.shared
+    /// 左键点击状态栏图标时显示的「文件列表」。
+    let fileMenu: NSMenu
+    /// 右键点击状态栏图标时显示的「其他操作」。
+    let otherMenu: NSMenu
 
+    private let settings = Settings.shared
     private static let hiddenExtensions: Set<String> = ["app", "webloc", "txt"]
 
-    init(rootMenu: NSMenu) {
-        self.rootMenu = rootMenu
+    /// 按住鼠标操作修饰键时，临时摘掉文件夹的 submenu，让父项 action 能被触发。
+    private var suppressedSubmenus: [(item: NSMenuItem, submenu: NSMenu)] = []
+
+    init(fileMenu: NSMenu, otherMenu: NSMenu) {
+        self.fileMenu = fileMenu
+        self.otherMenu = otherMenu
         super.init()
-        rootMenu.delegate = self
+        fileMenu.delegate = self
+        otherMenu.delegate = self
     }
 
     // MARK: NSMenuDelegate
@@ -51,15 +59,54 @@ final class MenuManager: NSObject, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
 
+        if menu === otherMenu {
+            buildOtherMenu(menu)
+            return
+        }
+
         if let folderMenu = menu as? FolderMenu {
-            addFolderActions(to: folderMenu, folderURL: folderMenu.folderURL)
             populate(menu: folderMenu, directory: folderMenu.folderURL)
             return
         }
 
         populate(menu: menu, directory: settings.itemsDirectory)
-        menu.addItem(.separator())
+    }
 
+    /// 鼠标悬停到某个菜单项时调用。
+    /// 如果按住的是「在 Finder 中显示」或「在终端中打开」的修饰键，
+    /// 就把文件夹的 submenu 临时移除，使其变成可点击的叶子节点。
+    func menu(_ menu: NSMenu, willHighlight item: NSMenuItem?) {
+        restoreSuppressedSubmenus()
+
+        guard let item,
+              let payload = item.representedObject as? ItemPayload,
+              payload.isFolder,
+              let submenu = item.submenu else {
+            return
+        }
+
+        let flags = NSEvent.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        let carbon = ShortcutFormatter.carbonModifiers(from: flags)
+        guard settings.clickAction(for: carbon) != nil else { return }
+
+        suppressedSubmenus.append((item, submenu))
+        item.submenu = nil
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        restoreSuppressedSubmenus()
+    }
+
+    private func restoreSuppressedSubmenus() {
+        for entry in suppressedSubmenus {
+            entry.item.submenu = entry.submenu
+        }
+        suppressedSubmenus.removeAll()
+    }
+
+    // MARK: 右键菜单
+
+    private func buildOtherMenu(_ menu: NSMenu) {
         let openFolder = NSMenuItem(
             title: "打开配置文件夹",
             action: #selector(openItemsFolder),
@@ -75,6 +122,8 @@ final class MenuManager: NSObject, NSMenuDelegate {
         )
         preferences.target = self
         menu.addItem(preferences)
+
+        menu.addItem(.separator())
 
         let quit = NSMenuItem(
             title: "退出",
@@ -111,7 +160,14 @@ final class MenuManager: NSObject, NSMenuDelegate {
             item.target = self
             item.isEnabled = !entry.broken
             item.representedObject = ItemPayload(url: entry.resolved, isFolder: entry.isFolder)
-            item.image = icon(for: entry.resolved)
+
+            if let image = icon(for: entry.resolved) {
+                item.image = image
+                // macOS 27 起 AppKit 默认会隐藏菜单项图标，必须显式要求显示。
+                if #available(macOS 27.0, *) {
+                    item.preferredImageVisibility = .visible
+                }
+            }
 
             if entry.isFolder {
                 let submenu = FolderMenu(folderURL: entry.resolved)
@@ -121,34 +177,6 @@ final class MenuManager: NSObject, NSMenuDelegate {
 
             menu.addItem(item)
         }
-    }
-
-    /// 文件夹子菜单顶部固定两个操作项。
-    /// 为什么不用「⌘/⌥ 点击文件夹本身」：一旦给菜单项设置了 `submenu`，
-    /// AppKit 会把选择事件交给内部的 `submenuAction:`，父项自己的 action 不会被调用，
-    /// 所以修饰键点击在文件夹行上无法生效。把操作放进子菜单是稳定可靠的做法。
-    private func addFolderActions(to menu: NSMenu, folderURL: URL) {
-        let payload = ItemPayload(url: folderURL, isFolder: true)
-
-        let reveal = NSMenuItem(
-            title: "在 Finder 中显示",
-            action: #selector(revealInFinder(_:)),
-            keyEquivalent: ""
-        )
-        reveal.target = self
-        reveal.representedObject = payload
-        menu.addItem(reveal)
-
-        let openInTerminal = NSMenuItem(
-            title: "在终端中打开",
-            action: #selector(openFolderInTerminal(_:)),
-            keyEquivalent: ""
-        )
-        openInTerminal.target = self
-        openInTerminal.representedObject = payload
-        menu.addItem(openInTerminal)
-
-        menu.addItem(.separator())
     }
 
     private func entries(in directory: URL) -> [Entry]? {
@@ -260,31 +288,19 @@ final class MenuManager: NSObject, NSMenuDelegate {
         let flags = NSApp.currentEvent?
             .modifierFlags
             .intersection(.deviceIndependentFlagsMask) ?? []
+        let carbon = ShortcutFormatter.carbonModifiers(from: flags)
 
-        if flags.contains(.command) {
+        switch settings.clickAction(for: carbon) {
+        case .reveal:
             NSWorkspace.shared.activateFileViewerSelecting([payload.url])
-            return
-        }
-
-        if flags.contains(.option) {
+        case .terminal:
             let directory = payload.isFolder
                 ? payload.url
                 : payload.url.deletingLastPathComponent()
             openTerminal(at: directory)
-            return
+        case .none:
+            NSWorkspace.shared.open(payload.url)
         }
-
-        NSWorkspace.shared.open(payload.url)
-    }
-
-    @objc private func revealInFinder(_ sender: NSMenuItem) {
-        guard let payload = sender.representedObject as? ItemPayload else { return }
-        NSWorkspace.shared.activateFileViewerSelecting([payload.url])
-    }
-
-    @objc private func openFolderInTerminal(_ sender: NSMenuItem) {
-        guard let payload = sender.representedObject as? ItemPayload else { return }
-        openTerminal(at: payload.url)
     }
 
     private func openTerminal(at directory: URL) {

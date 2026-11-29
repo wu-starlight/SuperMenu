@@ -1,21 +1,24 @@
 import AppKit
 import UniformTypeIdentifiers
 
-/// 用纯 AppKit 手工搭的设置窗口。任何控件一改就立刻写入 `Settings`，
-/// 由 AppDelegate 观察通知后即时生效，没有「确定 / 应用」按钮。
+/// 用纯 AppKit 手工搭的设置窗口，分为「常规」和「快捷键」两个 tab。
+/// 任何控件一改就立刻写入 `Settings`，由 AppDelegate 观察通知后即时生效。
 @MainActor
 final class PreferencesWindowController: NSWindowController {
     private let settings = Settings.shared
 
     private var shortcutView: ShortcutRecorderView!
     private var hotKeyStatusLabel: NSTextField!
+    private var revealRecorder: ModifierRecorderView!
+    private var terminalRecorder: ModifierRecorderView!
+    private var modifierHintLabel: NSTextField!
     private var terminalPopup: NSPopUpButton!
     private var customTerminalButton: NSButton!
     private var customTerminalLabel: NSTextField!
 
     convenience init() {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 460, height: 680),
+            contentRect: NSRect(x: 0, y: 0, width: 480, height: 600),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
@@ -33,18 +36,32 @@ final class PreferencesWindowController: NSWindowController {
     private func buildUI() {
         guard let content = window?.contentView else { return }
 
-        let stack = NSStackView()
-        stack.orientation = .vertical
-        stack.alignment = .leading
-        stack.spacing = 10
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        content.addSubview(stack)
+        let tabView = NSTabView()
+        tabView.translatesAutoresizingMaskIntoConstraints = false
+        tabView.tabViewType = .topTabsBezelBorder
+        content.addSubview(tabView)
 
         NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 22),
-            stack.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -22),
-            stack.topAnchor.constraint(equalTo: content.topAnchor, constant: 20)
+            tabView.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 12),
+            tabView.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -12),
+            tabView.topAnchor.constraint(equalTo: content.topAnchor, constant: 12),
+            tabView.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -12)
         ])
+
+        let generalItem = NSTabViewItem(identifier: "general")
+        generalItem.label = "常规"
+        generalItem.view = makeGeneralView()
+        tabView.addTabViewItem(generalItem)
+
+        let shortcutItem = NSTabViewItem(identifier: "shortcut")
+        shortcutItem.label = "快捷键"
+        shortcutItem.view = makeShortcutView()
+        tabView.addTabViewItem(shortcutItem)
+    }
+
+    private func makeGeneralView() -> NSView {
+        let view = NSView(frame: NSRect(x: 0, y: 0, width: 440, height: 520))
+        let stack = makeStack(in: view)
 
         // 显示
         stack.addArrangedSubview(section("显示"))
@@ -114,36 +131,6 @@ final class PreferencesWindowController: NSWindowController {
         customTerminalButton.bezelStyle = .rounded
         stack.addArrangedSubview(customTerminalButton)
 
-        // 全局快捷键
-        stack.addArrangedSubview(section("全局快捷键"))
-        let shortcutRow = NSStackView()
-        shortcutRow.orientation = .horizontal
-        shortcutRow.spacing = 10
-
-        shortcutView = ShortcutRecorderView()
-        shortcutView.keyCode = settings.hotKeyCode
-        shortcutView.carbonModifiers = settings.hotKeyModifiers
-        shortcutView.onChange = { [weak self] code, modifiers in
-            self?.applyShortcut(code: code, modifiers: modifiers)
-        }
-        shortcutView.translatesAutoresizingMaskIntoConstraints = false
-        shortcutView.widthAnchor.constraint(equalToConstant: 150).isActive = true
-        shortcutView.heightAnchor.constraint(equalToConstant: 26).isActive = true
-
-        let restoreButton = NSButton(
-            title: "恢复默认",
-            target: self,
-            action: #selector(restoreDefaultShortcut(_:))
-        )
-        restoreButton.bezelStyle = .rounded
-        shortcutRow.addArrangedSubview(shortcutView)
-        shortcutRow.addArrangedSubview(restoreButton)
-        stack.addArrangedSubview(shortcutRow)
-
-        hotKeyStatusLabel = NSTextField(labelWithString: "")
-        hotKeyStatusLabel.font = .systemFont(ofSize: 11)
-        stack.addArrangedSubview(hotKeyStatusLabel)
-
         // 启动
         stack.addArrangedSubview(section("启动"))
         let launchCheckbox = NSButton(
@@ -164,13 +151,114 @@ final class PreferencesWindowController: NSWindowController {
         stack.addArrangedSubview(openButton)
 
         updateCustomTerminalUI()
+        return view
+    }
+
+    private func makeShortcutView() -> NSView {
+        let view = NSView(frame: NSRect(x: 0, y: 0, width: 440, height: 520))
+        let stack = makeStack(in: view)
+
+        // 全局快捷键：显示文件列表
+        stack.addArrangedSubview(section("显示菜单（全局快捷键）"))
+        let hotKeyRow = NSStackView()
+        hotKeyRow.orientation = .horizontal
+        hotKeyRow.spacing = 10
+
+        shortcutView = ShortcutRecorderView()
+        shortcutView.keyCode = settings.hotKeyCode
+        shortcutView.carbonModifiers = settings.hotKeyModifiers
+        shortcutView.onChange = { [weak self] code, modifiers in
+            self?.applyShortcut(code: code, modifiers: modifiers)
+        }
+        shortcutView.translatesAutoresizingMaskIntoConstraints = false
+        shortcutView.widthAnchor.constraint(equalToConstant: 150).isActive = true
+        shortcutView.heightAnchor.constraint(equalToConstant: 26).isActive = true
+
+        let restoreButton = NSButton(
+            title: "恢复默认",
+            target: self,
+            action: #selector(restoreDefaultShortcut(_:))
+        )
+        restoreButton.bezelStyle = .rounded
+
+        hotKeyRow.addArrangedSubview(shortcutView)
+        hotKeyRow.addArrangedSubview(restoreButton)
+        stack.addArrangedSubview(hotKeyRow)
+
+        hotKeyStatusLabel = NSTextField(labelWithString: "")
+        hotKeyStatusLabel.font = .systemFont(ofSize: 11)
+        stack.addArrangedSubview(hotKeyStatusLabel)
+        stack.addArrangedSubview(hint("按下全局快捷键，在鼠标位置弹出文件列表。"))
+
+        // 在 Finder 中显示
+        stack.addArrangedSubview(section("在 Finder 中显示"))
+        revealRecorder = ModifierRecorderView()
+        revealRecorder.carbonModifiers = settings.revealModifiers
+        revealRecorder.onChange = { [weak self] modifiers in
+            Settings.shared.revealModifiers = modifiers
+            self?.updateModifierHint()
+        }
+        revealRecorder.translatesAutoresizingMaskIntoConstraints = false
+        revealRecorder.widthAnchor.constraint(equalToConstant: 220).isActive = true
+        revealRecorder.heightAnchor.constraint(equalToConstant: 26).isActive = true
+        stack.addArrangedSubview(revealRecorder)
+        stack.addArrangedSubview(hint("按住上述修饰键，左键点击菜单项即可在 Finder 中定位。"))
+
+        // 在终端中打开
+        stack.addArrangedSubview(section("在终端中打开"))
+        terminalRecorder = ModifierRecorderView()
+        terminalRecorder.carbonModifiers = settings.terminalModifiers
+        terminalRecorder.onChange = { [weak self] modifiers in
+            Settings.shared.terminalModifiers = modifiers
+            self?.updateModifierHint()
+        }
+        terminalRecorder.translatesAutoresizingMaskIntoConstraints = false
+        terminalRecorder.widthAnchor.constraint(equalToConstant: 220).isActive = true
+        terminalRecorder.heightAnchor.constraint(equalToConstant: 26).isActive = true
+        stack.addArrangedSubview(terminalRecorder)
+        stack.addArrangedSubview(hint("按住上述修饰键，左键点击菜单项即可用终端打开其目录。"))
+
+        modifierHintLabel = NSTextField(labelWithString: "")
+        modifierHintLabel.font = .systemFont(ofSize: 11)
+        modifierHintLabel.textColor = .systemOrange
+        stack.addArrangedSubview(modifierHintLabel)
+
         refreshHotKeyStatus()
+        updateModifierHint()
+        return view
+    }
+
+    // MARK: - 布局辅助
+
+    private func makeStack(in view: NSView) -> NSStackView {
+        let stack = NSStackView()
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 10
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(stack)
+
+        NSLayoutConstraint.activate([
+            stack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
+            stack.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -16),
+            stack.topAnchor.constraint(equalTo: view.topAnchor, constant: 16)
+        ])
+        return stack
     }
 
     private func section(_ title: String) -> NSTextField {
         let label = NSTextField(labelWithString: title)
         label.font = .boldSystemFont(ofSize: 12)
         label.textColor = .secondaryLabelColor
+        return label
+    }
+
+    private func hint(_ text: String) -> NSTextField {
+        let label = NSTextField(labelWithString: text)
+        label.font = .systemFont(ofSize: 11)
+        label.textColor = .secondaryLabelColor
+        label.lineBreakMode = .byWordWrapping
+        label.maximumNumberOfLines = 2
         return label
     }
 
@@ -193,7 +281,7 @@ final class PreferencesWindowController: NSWindowController {
         return row
     }
 
-    // MARK: - 控件动作
+    // MARK: - 常规 tab 动作
 
     @objc private func toggleHiddenFiles(_ sender: NSButton) {
         settings.showHiddenFiles = sender.state == .on
@@ -251,6 +339,8 @@ final class PreferencesWindowController: NSWindowController {
         NSWorkspace.shared.open(settings.itemsDirectory)
     }
 
+    // MARK: - 快捷键 tab 动作
+
     @objc private func restoreDefaultShortcut(_ sender: Any?) {
         shortcutView.keyCode = Settings.defaultHotKeyCode
         shortcutView.carbonModifiers = Settings.defaultHotKeyModifiers
@@ -259,8 +349,6 @@ final class PreferencesWindowController: NSWindowController {
             modifiers: Settings.defaultHotKeyModifiers
         )
     }
-
-    // MARK: - 辅助
 
     private func applyShortcut(code: UInt32, modifiers: UInt32) {
         if HotKeyManager.shared.register(keyCode: code, modifiers: modifiers) {
@@ -280,6 +368,15 @@ final class PreferencesWindowController: NSWindowController {
             ? "快捷键已生效"
             : "⚠️ 注册失败，可能已被其他应用占用"
         hotKeyStatusLabel.textColor = ok ? .secondaryLabelColor : .systemRed
+    }
+
+    // MARK: - 辅助
+
+    private func updateModifierHint() {
+        let conflict = settings.revealModifiers == settings.terminalModifiers
+        modifierHintLabel.stringValue = conflict
+            ? "⚠️ 两个操作使用了相同的修饰键，将优先执行「在 Finder 中显示」。"
+            : ""
     }
 
     private func updateCustomTerminalUI() {
