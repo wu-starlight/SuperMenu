@@ -14,6 +14,7 @@
 		CC0000000000000000000005 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000005 /* Settings.swift */; };
 		CC0000000000000000000006 /* PreferencesWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000006 /* PreferencesWindowController.swift */; };
 		CC0000000000000000000007 /* ShortcutRecorderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000007 /* ShortcutRecorderView.swift */; };
+		CC0000000000000000000008 /* MenuBarIconTemplate.pdf in Resources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000008 /* MenuBarIconTemplate.pdf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -25,6 +26,7 @@
 		BB0000000000000000000005 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
 		BB0000000000000000000006 /* PreferencesWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreferencesWindowController.swift; sourceTree = "<group>"; };
 		BB0000000000000000000007 /* ShortcutRecorderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutRecorderView.swift; sourceTree = "<group>"; };
+		BB0000000000000000000008 /* MenuBarIconTemplate.pdf */ = {isa = PBXFileReference; lastKnownFileType = image.pdf; path = MenuBarIconTemplate.pdf; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -56,6 +58,7 @@
 				BB0000000000000000000005 /* Settings.swift */,
 				BB0000000000000000000006 /* PreferencesWindowController.swift */,
 				BB0000000000000000000007 /* ShortcutRecorderView.swift */,
+				BB0000000000000000000008 /* MenuBarIconTemplate.pdf */,
 			);
 			path = SuperMenu;
 			sourceTree = "<group>";
@@ -126,6 +129,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CC0000000000000000000008 /* MenuBarIconTemplate.pdf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

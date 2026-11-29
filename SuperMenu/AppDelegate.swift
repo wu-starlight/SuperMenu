@@ -97,7 +97,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
         let icon = customIcon ?? symbol
         icon?.isTemplate = true
-        icon?.size = NSSize(width: 18, height: 18)
+        // 菜单栏图标按 22pt 渲染（QQ / 微信等第三方图标通常就是这个尺寸）。
+        // 用 min(厚度, 22) 兼顾旧系统 24pt 的菜单栏，避免图标被裁掉。
+        let side = min(NSStatusBar.system.thickness, 22)
+        icon?.size = NSSize(width: side, height: side)
 
         switch settings.menuTitleStyle {
         case .iconOnly:
