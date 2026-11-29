@@ -1,0 +1,340 @@
+import AppKit
+
+// MARK: - 带目录信息的子菜单
+
+/// `NSMenu` 本身没有 `representedObject`，而懒加载时 `menuNeedsUpdate` 需要知道
+/// 「这个菜单对应哪个目录」，所以用子类携带 `folderURL`。
+final class FolderMenu: NSMenu {
+    let folderURL: URL
+
+    init(folderURL: URL) {
+        self.folderURL = folderURL
+        super.init(title: folderURL.lastPathComponent)
+    }
+
+    @available(*, unavailable)
+    required init(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+}
+
+// MARK: - 菜单构建
+
+@MainActor
+final class MenuManager: NSObject, NSMenuDelegate {
+    struct ItemPayload {
+        let url: URL
+        let isFolder: Bool
+    }
+
+    private struct Entry {
+        let original: URL
+        let resolved: URL
+        let broken: Bool
+        let isFolder: Bool
+        let title: String
+    }
+
+    private let rootMenu: NSMenu
+    private let settings = Settings.shared
+
+    private static let hiddenExtensions: Set<String> = ["app", "webloc", "txt"]
+
+    init(rootMenu: NSMenu) {
+        self.rootMenu = rootMenu
+        super.init()
+        rootMenu.delegate = self
+    }
+
+    // MARK: NSMenuDelegate
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+
+        if let folderMenu = menu as? FolderMenu {
+            addFolderActions(to: folderMenu, folderURL: folderMenu.folderURL)
+            populate(menu: folderMenu, directory: folderMenu.folderURL)
+            return
+        }
+
+        populate(menu: menu, directory: settings.itemsDirectory)
+        menu.addItem(.separator())
+
+        let openFolder = NSMenuItem(
+            title: "打开配置文件夹",
+            action: #selector(openItemsFolder),
+            keyEquivalent: ""
+        )
+        openFolder.target = self
+        menu.addItem(openFolder)
+
+        let preferences = NSMenuItem(
+            title: "设置…",
+            action: #selector(openPreferences),
+            keyEquivalent: ","
+        )
+        preferences.target = self
+        menu.addItem(preferences)
+
+        let quit = NSMenuItem(
+            title: "退出",
+            action: #selector(quit),
+            keyEquivalent: "q"
+        )
+        quit.target = self
+        menu.addItem(quit)
+    }
+
+    // MARK: 填充
+
+    private func populate(menu: NSMenu, directory: URL) {
+        guard let entries = entries(in: directory) else {
+            let errorItem = NSMenuItem(title: "无法读取", action: nil, keyEquivalent: "")
+            errorItem.isEnabled = false
+            menu.addItem(errorItem)
+            return
+        }
+
+        guard !entries.isEmpty else {
+            let empty = NSMenuItem(title: "（空）", action: nil, keyEquivalent: "")
+            empty.isEnabled = false
+            menu.addItem(empty)
+            return
+        }
+
+        for entry in entries {
+            let item = NSMenuItem(
+                title: entry.broken ? "\(entry.title)（无效）" : entry.title,
+                action: entry.broken ? nil : #selector(itemClicked(_:)),
+                keyEquivalent: ""
+            )
+            item.target = self
+            item.isEnabled = !entry.broken
+            item.representedObject = ItemPayload(url: entry.resolved, isFolder: entry.isFolder)
+            item.image = icon(for: entry.resolved)
+
+            if entry.isFolder {
+                let submenu = FolderMenu(folderURL: entry.resolved)
+                submenu.delegate = self
+                item.submenu = submenu
+            }
+
+            menu.addItem(item)
+        }
+    }
+
+    /// 文件夹子菜单顶部固定两个操作项。
+    /// 为什么不用「⌘/⌥ 点击文件夹本身」：一旦给菜单项设置了 `submenu`，
+    /// AppKit 会把选择事件交给内部的 `submenuAction:`，父项自己的 action 不会被调用，
+    /// 所以修饰键点击在文件夹行上无法生效。把操作放进子菜单是稳定可靠的做法。
+    private func addFolderActions(to menu: NSMenu, folderURL: URL) {
+        let payload = ItemPayload(url: folderURL, isFolder: true)
+
+        let reveal = NSMenuItem(
+            title: "在 Finder 中显示",
+            action: #selector(revealInFinder(_:)),
+            keyEquivalent: ""
+        )
+        reveal.target = self
+        reveal.representedObject = payload
+        menu.addItem(reveal)
+
+        let openInTerminal = NSMenuItem(
+            title: "在终端中打开",
+            action: #selector(openFolderInTerminal(_:)),
+            keyEquivalent: ""
+        )
+        openInTerminal.target = self
+        openInTerminal.representedObject = payload
+        menu.addItem(openInTerminal)
+
+        menu.addItem(.separator())
+    }
+
+    private func entries(in directory: URL) -> [Entry]? {
+        var options: FileManager.DirectoryEnumerationOptions = []
+        if !settings.showHiddenFiles {
+            options.insert(.skipsHiddenFiles)
+        }
+
+        let keys: [URLResourceKey] = [.isDirectoryKey, .isPackageKey, .isHiddenKey]
+        guard let urls = try? FileManager.default.contentsOfDirectory(
+            at: directory,
+            includingPropertiesForKeys: keys,
+            options: options
+        ) else {
+            // 目录不存在、没有权限等：与「空目录」区分开。
+            return nil
+        }
+
+        let entries = urls.map(makeEntry)
+
+        switch settings.sortMode {
+        case .nameOnly:
+            return entries.sorted { compareName($0, $1) }
+        case .foldersFirst:
+            return entries.sorted {
+                if $0.isFolder != $1.isFolder { return $0.isFolder }
+                return compareName($0, $1)
+            }
+        case .foldersLast:
+            return entries.sorted {
+                if $0.isFolder != $1.isFolder { return !$0.isFolder }
+                return compareName($0, $1)
+            }
+        }
+    }
+
+    private func compareName(_ lhs: Entry, _ rhs: Entry) -> Bool {
+        lhs.original.lastPathComponent.localizedStandardCompare(rhs.original.lastPathComponent)
+            == .orderedAscending
+    }
+
+    private func makeEntry(_ url: URL) -> Entry {
+        let resolution = resolve(url)
+
+        var isFolder = false
+        if !resolution.broken,
+           let values = try? resolution.url.resourceValues(
+                forKeys: [.isDirectoryKey, .isPackageKey]
+           ) {
+            let isDirectory = values.isDirectory ?? false
+            let isPackage = values.isPackage ?? false
+            // .app 等 bundle 在磁盘上是目录，但应该作为可点击的叶子节点。
+            isFolder = isDirectory && !isPackage
+        }
+
+        return Entry(
+            original: url,
+            resolved: resolution.url,
+            broken: resolution.broken,
+            isFolder: isFolder,
+            title: displayTitle(for: url)
+        )
+    }
+
+    /// 解析替身（alias）和符号链接（symlink），并判断目标是否仍然存在。
+    private func resolve(_ url: URL) -> (url: URL, broken: Bool) {
+        let values = try? url.resourceValues(forKeys: [.isAliasFileKey, .isSymbolicLinkKey])
+        let isAlias = values?.isAliasFile ?? false
+        let isSymlink = values?.isSymbolicLink ?? false
+
+        if isAlias {
+            do {
+                let resolved = try URL(resolvingAliasFileAt: url, options: [.withoutUI])
+                    .resolvingSymlinksInPath()
+                return (resolved, !FileManager.default.fileExists(atPath: resolved.path))
+            } catch {
+                return (url, true)
+            }
+        }
+
+        if isSymlink {
+            let resolved = url.resolvingSymlinksInPath()
+            return (resolved, !FileManager.default.fileExists(atPath: resolved.path))
+        }
+
+        return (url, false)
+    }
+
+    private func displayTitle(for url: URL) -> String {
+        let ext = url.pathExtension.lowercased()
+        if MenuManager.hiddenExtensions.contains(ext) {
+            return url.deletingPathExtension().lastPathComponent
+        }
+        return url.lastPathComponent
+    }
+
+    private func icon(for url: URL) -> NSImage? {
+        let side = CGFloat(settings.iconSize.rawValue)
+        let image = NSWorkspace.shared.icon(forFile: url.path)
+        image.size = NSSize(width: side, height: side)
+        return image
+    }
+
+    // MARK: 点击动作
+
+    @objc private func itemClicked(_ sender: NSMenuItem) {
+        guard let payload = sender.representedObject as? ItemPayload else { return }
+
+        let flags = NSApp.currentEvent?
+            .modifierFlags
+            .intersection(.deviceIndependentFlagsMask) ?? []
+
+        if flags.contains(.command) {
+            NSWorkspace.shared.activateFileViewerSelecting([payload.url])
+            return
+        }
+
+        if flags.contains(.option) {
+            let directory = payload.isFolder
+                ? payload.url
+                : payload.url.deletingLastPathComponent()
+            openTerminal(at: directory)
+            return
+        }
+
+        NSWorkspace.shared.open(payload.url)
+    }
+
+    @objc private func revealInFinder(_ sender: NSMenuItem) {
+        guard let payload = sender.representedObject as? ItemPayload else { return }
+        NSWorkspace.shared.activateFileViewerSelecting([payload.url])
+    }
+
+    @objc private func openFolderInTerminal(_ sender: NSMenuItem) {
+        guard let payload = sender.representedObject as? ItemPayload else { return }
+        openTerminal(at: payload.url)
+    }
+
+    private func openTerminal(at directory: URL) {
+        guard let appURL = terminalApplicationURL() else {
+            NSSound.beep()
+            return
+        }
+
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = true
+
+        NSWorkspace.shared.open(
+            [directory],
+            withApplicationAt: appURL,
+            configuration: configuration
+        ) { _, error in
+            if let error = error {
+                NSLog("SuperMenu: 打开终端失败: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    private func terminalApplicationURL() -> URL? {
+        switch settings.terminal {
+        case .terminal:
+            return URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app")
+        case .iTerm:
+            return NSWorkspace.shared.urlForApplication(
+                withBundleIdentifier: "com.googlecode.iterm2"
+            )
+        case .custom:
+            guard let path = settings.customTerminalPath, !path.isEmpty else { return nil }
+            return URL(fileURLWithPath: path)
+        }
+    }
+
+    // MARK: 固定操作
+
+    @objc private func openItemsFolder() {
+        NSWorkspace.shared.open(settings.itemsDirectory)
+    }
+
+    @objc private func openPreferences() {
+        NotificationCenter.default.post(
+            name: AppDelegate.showPreferencesNotification,
+            object: nil
+        )
+    }
+
+    @objc private func quit() {
+        NSApp.terminate(nil)
+    }
+}
