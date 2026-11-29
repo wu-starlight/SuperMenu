@@ -20,23 +20,36 @@ SuperMenu/
 ├─ HotKeyManager.swift        Carbon RegisterEventHotKey
 ├─ Settings.swift             UserDefaults 偏好
 ├─ PreferencesWindowController.swift  设置面板
-└─ ShortcutRecorderView.swift 快捷键录制控件
+├─ ShortcutRecorderView.swift 快捷键录制控件
+├─ MenuBarIconTemplate.pdf    菜单栏模板图标
+└─ Assets.xcassets/           App 图标（AppIcon）
+scripts/install.sh            构建 + 签名 + 安装到 /Applications
 docs/superpowers/plans/       实现计划
 ```
 
 ## 构建与运行
 
-命令行：
+命令行（调试）：
 
 ```bash
 xcodebuild -project SuperMenu.xcodeproj -target SuperMenu -configuration Debug build
 open build/Debug/SuperMenu.app
 ```
 
+正式安装（Release + 签名 + 放到 `/Applications`）：
+
+```bash
+./scripts/install.sh
+```
+
+脚本会自动选择本机第一个可用的代码签名身份（优先 Apple Development /
+Developer ID Application），签名并安装到 `/Applications/SuperMenu.app`，
+然后启动。`./scripts/install.sh --no-launch` 只安装不启动。
+
 或直接用 Xcode 打开 `SuperMenu.xcodeproj`，选择 `SuperMenu` scheme 运行。
 App 只出现在菜单栏，没有 Dock 图标。
 
-> 退出：菜单最底部的「退出」，或若无窗口时用 `killall SuperMenu`。
+> 退出：右键菜单里的「退出」，或 `killall SuperMenu`。
 
 ## 从零手动新建 Xcode 工程（可选）
 
@@ -129,10 +142,10 @@ App 只出现在菜单栏，没有 Dock 图标。
   「⚠️ 注册失败」，并且**保留原来能用的快捷键**（不会把坏组合持久化）。
   应用本身不受影响，换一个组合键即可。
 - **开机自启**：`SMAppService.mainApp` 要求 App 位于 `/Applications` 且已签名。
-  从 Xcode 的 DerivedData 直接运行时，注册通常会失败（控制台会记录错误）。
-  正式使用请把 `SuperMenu.app` 拷到 `/Applications` 并至少做 ad-hoc 签名后运行。
-  启动时以 `SMAppService` 的真实状态回写设置；如果你在「系统设置 → 登录项」里
-  手动关闭了它，本应用不会在你改其他设置时又偷偷打开。
+  用 `./scripts/install.sh` 安装后可正常注册（已实测状态 `.notFound(3)` →
+  `.enabled(1)`；注销后回到 `.notRegistered(0)`）。从 Xcode 的 DerivedData
+  直接运行时注册通常会失败。启动时以 `SMAppService` 的真实状态回写设置；
+  如果你在「系统设置 → 登录项」里手动关闭了它，本应用不会在你改其他设置时又偷偷打开。
 - **不可读目录**：菜单显示置灰的「无法读取」，而不是误报为空。
 - **App 沙盒**：本工具需要访问任意本地目录、解析替身、调用外部应用，
   因此没有开启 Sandbox。若你启用沙盒，上述功能会被系统拦截。
@@ -149,6 +162,12 @@ App 只出现在菜单栏，没有 Dock 图标。
 - 菜单结构：左键文件菜单不再包含文件夹操作项；右键菜单为
   「打开配置文件夹 / 设置… / 退出」。
 - 设置窗口：2 个 tab（`常规`、`快捷键`）。
+- **App 图标**：`Assets.xcassets/AppIcon` 含 16–1024 全部 10 个尺寸；
+  构建后 `CFBundleIconName=AppIcon`，并生成 `AppIcon.icns` + `Assets.car`。
+- **签名与安装**：`./scripts/install.sh` 使用本机 Apple Development 身份签名，
+  `codesign --verify --deep --strict` 通过，安装到 `/Applications/SuperMenu.app` 并运行。
+- **开机自启实测**：`SMAppService.mainApp` 注册成功（`.notFound(3)` → `.enabled(1)`），
+  注销成功（→ `.notRegistered(0)`）。
 - 冒烟测试（临时 DEBUG 钩子，已移除）覆盖文件夹、软链、破链、嵌套、无权限目录，
   以及 `.app` 作为叶子节点、文件夹排在前面、`.txt` 扩展名隐藏。
 - 首轮独立代码审查发现的问题均已修复（开机自启重入、修饰键点击、不可读目录、

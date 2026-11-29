@@ -15,6 +15,7 @@
 		CC0000000000000000000006 /* PreferencesWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000006 /* PreferencesWindowController.swift */; };
 		CC0000000000000000000007 /* ShortcutRecorderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000007 /* ShortcutRecorderView.swift */; };
 		CC0000000000000000000008 /* MenuBarIconTemplate.pdf in Resources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000008 /* MenuBarIconTemplate.pdf */; };
+		CC0000000000000000000009 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000009 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -27,6 +28,7 @@
 		BB0000000000000000000006 /* PreferencesWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreferencesWindowController.swift; sourceTree = "<group>"; };
 		BB0000000000000000000007 /* ShortcutRecorderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutRecorderView.swift; sourceTree = "<group>"; };
 		BB0000000000000000000008 /* MenuBarIconTemplate.pdf */ = {isa = PBXFileReference; lastKnownFileType = image.pdf; path = MenuBarIconTemplate.pdf; sourceTree = "<group>"; };
+		BB0000000000000000000009 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -59,6 +61,7 @@
 				BB0000000000000000000006 /* PreferencesWindowController.swift */,
 				BB0000000000000000000007 /* ShortcutRecorderView.swift */,
 				BB0000000000000000000008 /* MenuBarIconTemplate.pdf */,
+				BB0000000000000000000009 /* Assets.xcassets */,
 			);
 			path = SuperMenu;
 			sourceTree = "<group>";
@@ -130,6 +133,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				CC0000000000000000000008 /* MenuBarIconTemplate.pdf in Resources */,
+				CC0000000000000000000009 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -199,6 +203,7 @@
 		AA000000000000000000000E /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
@@ -227,6 +232,7 @@
 		AA000000000000000000000F /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
