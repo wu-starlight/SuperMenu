@@ -16,19 +16,29 @@ final class PreferencesWindowController: NSWindowController {
     private var customTerminalButton: NSButton!
     private var customTerminalLabel: NSTextField!
 
+    private var tabControl: NSSegmentedControl!
+    private var container: NSView!
+    private var containerHeight: NSLayoutConstraint!
+    private var generalView: NSView!
+    private var shortcutsView: NSView!
+    private var generalContentHeight: CGFloat = 0
+    private var shortcutsContentHeight: CGFloat = 0
+
+    private let contentWidth: CGFloat = 420
+
     convenience init() {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 480, height: 600),
+            contentRect: NSRect(x: 0, y: 0, width: 452, height: 300),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
         )
         window.title = "SuperMenu 设置"
         window.isReleasedWhenClosed = false
-        window.center()
 
         self.init(window: window)
         buildUI()
+        window.center()
     }
 
     // MARK: - 界面
@@ -36,31 +46,69 @@ final class PreferencesWindowController: NSWindowController {
     private func buildUI() {
         guard let content = window?.contentView else { return }
 
-        let tabView = NSTabView()
-        tabView.translatesAutoresizingMaskIntoConstraints = false
-        tabView.tabViewType = .topTabsBezelBorder
-        content.addSubview(tabView)
+        tabControl = NSSegmentedControl(
+            labels: ["常规", "快捷键"],
+            trackingMode: .selectOne,
+            target: self,
+            action: #selector(tabChanged(_:))
+        )
+        tabControl.selectedSegment = 0
+        tabControl.translatesAutoresizingMaskIntoConstraints = false
+        content.addSubview(tabControl)
+
+        container = NSView()
+        container.translatesAutoresizingMaskIntoConstraints = false
+        content.addSubview(container)
+
+        containerHeight = container.heightAnchor.constraint(equalToConstant: 100)
 
         NSLayoutConstraint.activate([
-            tabView.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 12),
-            tabView.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -12),
-            tabView.topAnchor.constraint(equalTo: content.topAnchor, constant: 12),
-            tabView.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -12)
+            tabControl.topAnchor.constraint(equalTo: content.topAnchor, constant: 14),
+            tabControl.centerXAnchor.constraint(equalTo: content.centerXAnchor),
+            container.topAnchor.constraint(equalTo: tabControl.bottomAnchor, constant: 12),
+            container.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 16),
+            container.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -16),
+            containerHeight
         ])
 
-        let generalItem = NSTabViewItem(identifier: "general")
-        generalItem.label = "常规"
-        generalItem.view = makeGeneralView()
-        tabView.addTabViewItem(generalItem)
+        generalView = makeGeneralView()
+        shortcutsView = makeShortcutView()
+        applyFixedSize()
+        selectTab(0)
+    }
 
-        let shortcutItem = NSTabViewItem(identifier: "shortcut")
-        shortcutItem.label = "快捷键"
-        shortcutItem.view = makeShortcutView()
-        tabView.addTabViewItem(shortcutItem)
+    /// 窗口高度固定为两个 tab 中较高者，切换时不再改变窗口大小。
+    private func applyFixedSize() {
+        let contentHeight = max(generalContentHeight, shortcutsContentHeight)
+        containerHeight.constant = contentHeight
+
+        let total = 14 + tabControl.fittingSize.height + 12 + contentHeight + 16
+        window?.setContentSize(NSSize(width: contentWidth + 32, height: total))
+    }
+
+    @objc private func tabChanged(_ sender: NSSegmentedControl) {
+        selectTab(sender.selectedSegment)
+    }
+
+    /// 切换 tab 时只替换内容视图。
+    private func selectTab(_ index: Int) {
+        container.subviews.forEach { $0.removeFromSuperview() }
+
+        let view = index == 1 ? shortcutsView! : generalView!
+        view.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(view)
+        NSLayoutConstraint.activate([
+            view.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            view.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            view.topAnchor.constraint(equalTo: container.topAnchor),
+            view.bottomAnchor.constraint(equalTo: container.bottomAnchor)
+        ])
     }
 
     private func makeGeneralView() -> NSView {
-        let view = NSView(frame: NSRect(x: 0, y: 0, width: 440, height: 520))
+        let view = NSView()
+        view.translatesAutoresizingMaskIntoConstraints = false
+        view.widthAnchor.constraint(equalToConstant: contentWidth).isActive = true
         let stack = makeStack(in: view)
 
         // 显示
@@ -151,11 +199,15 @@ final class PreferencesWindowController: NSWindowController {
         stack.addArrangedSubview(openButton)
 
         updateCustomTerminalUI()
+        view.layoutSubtreeIfNeeded()
+        generalContentHeight = stack.fittingSize.height + 32
         return view
     }
 
     private func makeShortcutView() -> NSView {
-        let view = NSView(frame: NSRect(x: 0, y: 0, width: 440, height: 520))
+        let view = NSView()
+        view.translatesAutoresizingMaskIntoConstraints = false
+        view.widthAnchor.constraint(equalToConstant: contentWidth).isActive = true
         let stack = makeStack(in: view)
 
         // 全局快捷键：显示文件列表
@@ -225,6 +277,8 @@ final class PreferencesWindowController: NSWindowController {
 
         refreshHotKeyStatus()
         updateModifierHint()
+        view.layoutSubtreeIfNeeded()
+        shortcutsContentHeight = stack.fittingSize.height + 32
         return view
     }
 
@@ -240,7 +294,7 @@ final class PreferencesWindowController: NSWindowController {
 
         NSLayoutConstraint.activate([
             stack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
-            stack.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -16),
+            stack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
             stack.topAnchor.constraint(equalTo: view.topAnchor, constant: 16)
         ])
         return stack
@@ -257,8 +311,8 @@ final class PreferencesWindowController: NSWindowController {
         let label = NSTextField(labelWithString: text)
         label.font = .systemFont(ofSize: 11)
         label.textColor = .secondaryLabelColor
-        label.lineBreakMode = .byWordWrapping
-        label.maximumNumberOfLines = 2
+        label.lineBreakMode = .byTruncatingTail
+        label.maximumNumberOfLines = 1
         return label
     }
 
