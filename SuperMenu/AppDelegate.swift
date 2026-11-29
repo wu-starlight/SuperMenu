@@ -206,7 +206,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let appMenu = NSMenu()
         appMenu.addItem(
             NSMenuItem(
-                title: "关于 SuperMenu",
+                title: String(localized: "menu.about"),
                 action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
                 keyEquivalent: ""
             )
@@ -214,7 +214,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         appMenu.addItem(.separator())
         appMenu.addItem(
             NSMenuItem(
-                title: "退出 SuperMenu",
+                title: String(localized: "menu.quitApp"),
                 action: #selector(NSApplication.terminate(_:)),
                 keyEquivalent: "q"
             )

@@ -9,9 +9,9 @@ enum SortMode: Int, CaseIterable {
 
     var localizedName: String {
         switch self {
-        case .foldersFirst: return "文件夹在前"
-        case .foldersLast:  return "文件夹在后"
-        case .nameOnly:     return "仅按名称"
+        case .foldersFirst: return String(localized: "sort.foldersFirst")
+        case .foldersLast:  return String(localized: "sort.foldersLast")
+        case .nameOnly:     return String(localized: "sort.nameOnly")
         }
     }
 }
@@ -25,9 +25,9 @@ enum TerminalApp: Int, CaseIterable {
 
     var localizedName: String {
         switch self {
-        case .terminal: return "终端 (Terminal)"
+        case .terminal: return String(localized: "terminal.system")
         case .iTerm:    return "iTerm"
-        case .custom:   return "自定义…"
+        case .custom:   return String(localized: "terminal.custom")
         }
     }
 }
@@ -41,9 +41,9 @@ enum MenuTitleStyle: Int, CaseIterable {
 
     var localizedName: String {
         switch self {
-        case .iconOnly:     return "图标"
-        case .textOnly:     return "文字"
-        case .iconAndText:  return "图标 + 文字"
+        case .iconOnly:     return String(localized: "titleStyle.icon")
+        case .textOnly:     return String(localized: "titleStyle.text")
+        case .iconAndText:  return String(localized: "titleStyle.iconAndText")
         }
     }
 }
@@ -55,7 +55,9 @@ enum IconSize: Int, CaseIterable {
     case large = 32
 
     var localizedName: String {
-        self == .small ? "小 (16 pt)" : "大 (32 pt)"
+        self == .small
+            ? String(localized: "iconSize.small")
+            : String(localized: "iconSize.large")
     }
 }
 

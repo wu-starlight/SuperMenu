@@ -1,0 +1,370 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "iconSize.large" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Large (32 pt)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "大 (32 pt)" } }
+      }
+    },
+    "iconSize.small" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Small (16 pt)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "小 (16 pt)" } }
+      }
+    },
+    "menu.about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "About SuperMenu" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "关于 SuperMenu" } }
+      }
+    },
+    "menu.empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "(Empty)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "（空）" } }
+      }
+    },
+    "menu.invalidFormat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%@ (Invalid)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "%@（无效）" } }
+      }
+    },
+    "menu.openItemsFolder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Open Items Folder" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "打开配置文件夹" } }
+      }
+    },
+    "menu.preferences" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Settings…" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "设置…" } }
+      }
+    },
+    "menu.quit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Quit" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "退出" } }
+      }
+    },
+    "menu.quitApp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Quit SuperMenu" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "退出 SuperMenu" } }
+      }
+    },
+    "menu.unreadable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cannot Read" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法读取" } }
+      }
+    },
+    "prefs.chooseCustomTerminal" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose Custom Terminal…" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "选择自定义终端…" } }
+      }
+    },
+    "prefs.chooseCustomTerminalMessage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose the terminal app used to open folders" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "选择用于打开目录的终端应用" } }
+      }
+    },
+    "prefs.customTerminalMissing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "⚠️ No terminal app selected." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "⚠️ 尚未选择终端应用。" } }
+      }
+    },
+    "prefs.customTerminalNotFound" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "⚠️ Terminal app not found: %@" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "⚠️ 终端应用不存在：%@" } }
+      }
+    },
+    "prefs.hint.copyPath" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Hold the modifier and left-click a menu item to copy its full path." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "按住上述修饰键，左键点击菜单项即可复制其完整路径。" } }
+      }
+    },
+    "prefs.hint.globalHotKey" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Press the global shortcut to show the file list at the mouse location." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "按下全局快捷键，在鼠标位置弹出文件列表。" } }
+      }
+    },
+    "prefs.hint.openInTerminal" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Hold the modifier and left-click a menu item to open its folder in the terminal." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "按住上述修饰键，左键点击菜单项即可用终端打开其目录。" } }
+      }
+    },
+    "prefs.hotKeyFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "⚠️ Registration failed. The shortcut may be in use by another app." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "⚠️ 注册失败，可能已被其他应用占用" } }
+      }
+    },
+    "prefs.hotKeyOK" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Shortcut is active" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "快捷键已生效" } }
+      }
+    },
+    "prefs.iTermMissing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "⚠️ iTerm not found. Install it or choose another terminal." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "⚠️ 未检测到 iTerm，请先安装或改用其他终端。" } }
+      }
+    },
+    "prefs.launchAtLogin" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Start at Login" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "开机时自动启动" } }
+      }
+    },
+    "prefs.loginEnabled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enabled" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已启用" } }
+      }
+    },
+    "prefs.loginRequiresApproval" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "⚠️ Allow it in System Settings → General → Login Items" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "⚠️ 需要在「系统设置 → 通用 → 登录项」中允许" } }
+      }
+    },
+    "prefs.modifierConflict" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "⚠️ Both actions use the same modifier. Copy Full Path takes priority." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "⚠️ 两个操作使用了相同的修饰键，将优先执行「复制完整路径」。" } }
+      }
+    },
+    "prefs.noTerminalSelected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No terminal selected" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "尚未选择终端" } }
+      }
+    },
+    "prefs.restoreDefault" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Restore Default" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "恢复默认" } }
+      }
+    },
+    "prefs.section.copyPath" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Copy Full Path" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "复制完整路径" } }
+      }
+    },
+    "prefs.section.display" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Display" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "显示" } }
+      }
+    },
+    "prefs.section.globalHotKey" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Show Menu (Global Hotkey)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "显示菜单（全局快捷键）" } }
+      }
+    },
+    "prefs.section.iconSize" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Icon Size" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "图标大小" } }
+      }
+    },
+    "prefs.section.launch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Launch" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "启动" } }
+      }
+    },
+    "prefs.section.menuTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Menu Bar Title" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "菜单栏标题" } }
+      }
+    },
+    "prefs.section.openInTerminal" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Open in Terminal" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在终端中打开" } }
+      }
+    },
+    "prefs.section.sort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sort" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "排序" } }
+      }
+    },
+    "prefs.section.terminal" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Terminal" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "终端" } }
+      }
+    },
+    "prefs.showHiddenFiles" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Show Hidden Files" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "显示隐藏文件" } }
+      }
+    },
+    "prefs.tab.general" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "General" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "常规" } }
+      }
+    },
+    "prefs.tab.shortcuts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Shortcuts" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "快捷键" } }
+      }
+    },
+    "prefs.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "SuperMenu Settings" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "SuperMenu 设置" } }
+      }
+    },
+    "shortcut.modifierClickFormat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%@ + Left Click" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "%@ + 鼠标左键" } }
+      }
+    },
+    "shortcut.recordingKey" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Press shortcut…" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "按下快捷键…" } }
+      }
+    },
+    "shortcut.recordingModifiers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Press modifier keys…" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请按下修饰键…" } }
+      }
+    },
+    "sort.foldersFirst" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Folders First" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "文件夹在前" } }
+      }
+    },
+    "sort.foldersLast" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Folders Last" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "文件夹在后" } }
+      }
+    },
+    "sort.nameOnly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Name Only" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅按名称" } }
+      }
+    },
+    "terminal.custom" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Custom…" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "自定义…" } }
+      }
+    },
+    "terminal.system" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Terminal" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "终端 (Terminal)" } }
+      }
+    },
+    "titleStyle.icon" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Icon" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "图标" } }
+      }
+    },
+    "titleStyle.iconAndText" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Icon + Text" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "图标 + 文字" } }
+      }
+    },
+    "titleStyle.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Text" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "文字" } }
+      }
+    },
+    "toast.copiedPath" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Path Copied" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已复制路径" } }
+      }
+    },
+    "toast.terminalNotFound" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No Terminal Available" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未找到可用的终端" } }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -124,6 +124,21 @@ App 只出现在菜单栏，没有 Dock 图标。
 | 复制完整路径 | 快捷键 | 只录制修饰键，显示为「⌘ + 鼠标左键」，默认 ⌘ |
 | 在终端中打开 | 快捷键 | 只录制修饰键，显示为「⌥ + 鼠标左键」，默认 ⌥ |
 
+## 本地化
+
+- 支持语言：**English**（开发/回退语言）、**简体中文**（`zh-Hans`）。
+  中文系统显示中文，其它语言回退英文；缺失的 key 不会暴露给用户。
+- 全部 UI 文案集中在 `SuperMenu/Localizable.xcstrings`（String Catalog），
+  代码中通过 `String(localized: "语义 key")` 引用。
+- 品牌名 `SuperMenu`、文件路径、快捷键、文件名不翻译。
+- 新增语言：在 Xcode 中打开 String Catalog 添加语言并补翻译即可。
+- 手动验证语言：
+
+```bash
+./build/Debug/SuperMenu.app/Contents/MacOS/SuperMenu -AppleLanguages '(en)'
+./build/Debug/SuperMenu.app/Contents/MacOS/SuperMenu -AppleLanguages '(zh-Hans)'
+```
+
 ## 体验细节
 
 - **复制反馈**：⌘+点击复制路径后，鼠标附近会显示约 1 秒的「已复制路径」HUD。
@@ -181,6 +196,9 @@ App 只出现在菜单栏，没有 Dock 图标。
 - **体验打磨实测**：后台线程调用 `NSWorkspace.icon(forFile:)` 正常；
   100 项目录图标异步加载（初始无图标 → 1.5s 后全部就绪）；
   Toast 窗口正常构建并显示（117×38）；设置窗口仍为 452×468。
+- **本地化实测**：`Localizable.xcstrings` 编译出 `en.lproj` 与 `zh-Hans.lproj`；
+  分别以 `-AppleLanguages '(en)'` / `'(zh-Hans)'` 运行，菜单、枚举名、设置窗口
+  标题与尺寸均正确。
 - 冒烟测试（临时 DEBUG 钩子，已移除）覆盖文件夹、软链、破链、嵌套、无权限目录，
   以及 `.app` 作为叶子节点、文件夹排在前面、`.txt` 扩展名隐藏。
 - 首轮独立代码审查发现的问题均已修复（开机自启重入、修饰键点击、不可读目录、

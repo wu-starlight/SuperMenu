@@ -78,7 +78,7 @@ final class ShortcutRecorderView: NSView {
         RecorderChrome.drawBezel(in: bounds, isRecording: isRecording)
 
         let text = isRecording
-            ? "按下快捷键…"
+            ? String(localized: "shortcut.recordingKey")
             : ShortcutFormatter.display(keyCode: keyCode, carbonModifiers: carbonModifiers)
         RecorderChrome.drawCentered(text, in: bounds)
     }
@@ -149,9 +149,12 @@ final class ModifierRecorderView: NSView {
 
         let text: String
         if isRecording && !changedDuringFocus {
-            text = "请按下修饰键…"
+            text = String(localized: "shortcut.recordingModifiers")
         } else {
-            text = ShortcutFormatter.displayModifiers(carbonModifiers) + " + 鼠标左键"
+            text = String(
+                format: String(localized: "shortcut.modifierClickFormat"),
+                ShortcutFormatter.displayModifiers(carbonModifiers)
+            )
         }
         RecorderChrome.drawCentered(text, in: bounds)
     }

@@ -142,7 +142,7 @@ final class MenuManager: NSObject, NSMenuDelegate {
 
     private func buildOtherMenu(_ menu: NSMenu) {
         let openFolder = NSMenuItem(
-            title: "打开配置文件夹",
+            title: String(localized: "menu.openItemsFolder"),
             action: #selector(openItemsFolder),
             keyEquivalent: ""
         )
@@ -150,7 +150,7 @@ final class MenuManager: NSObject, NSMenuDelegate {
         menu.addItem(openFolder)
 
         let preferences = NSMenuItem(
-            title: "设置…",
+            title: String(localized: "menu.preferences"),
             action: #selector(openPreferences),
             keyEquivalent: ","
         )
@@ -160,7 +160,7 @@ final class MenuManager: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
 
         let quit = NSMenuItem(
-            title: "退出",
+            title: String(localized: "menu.quit"),
             action: #selector(quit),
             keyEquivalent: "q"
         )
@@ -172,14 +172,22 @@ final class MenuManager: NSObject, NSMenuDelegate {
 
     private func populate(menu: NSMenu, directory: URL) {
         guard let entries = entries(in: directory) else {
-            let errorItem = NSMenuItem(title: "无法读取", action: nil, keyEquivalent: "")
+            let errorItem = NSMenuItem(
+                title: String(localized: "menu.unreadable"),
+                action: nil,
+                keyEquivalent: ""
+            )
             errorItem.isEnabled = false
             menu.addItem(errorItem)
             return
         }
 
         guard !entries.isEmpty else {
-            let empty = NSMenuItem(title: "（空）", action: nil, keyEquivalent: "")
+            let empty = NSMenuItem(
+                title: String(localized: "menu.empty"),
+                action: nil,
+                keyEquivalent: ""
+            )
             empty.isEnabled = false
             menu.addItem(empty)
             return
@@ -190,8 +198,12 @@ final class MenuManager: NSObject, NSMenuDelegate {
         var pendingIcons: [IconRequest] = []
 
         for entry in entries {
+            let title = entry.broken
+                ? String(format: String(localized: "menu.invalidFormat"), entry.title)
+                : entry.title
+
             let item = NSMenuItem(
-                title: entry.broken ? "\(entry.title)（无效）" : entry.title,
+                title: title,
                 action: entry.broken ? nil : #selector(itemClicked(_:)),
                 keyEquivalent: ""
             )
@@ -352,7 +364,7 @@ final class MenuManager: NSObject, NSMenuDelegate {
             let pasteboard = NSPasteboard.general
             pasteboard.clearContents()
             pasteboard.setString(payload.url.path, forType: .string)
-            ToastPresenter.shared.show("已复制路径")
+            ToastPresenter.shared.show(String(localized: "toast.copiedPath"))
         case .terminal:
             let directory = payload.isFolder
                 ? payload.url
@@ -365,7 +377,7 @@ final class MenuManager: NSObject, NSMenuDelegate {
 
     private func openTerminal(at directory: URL) {
         guard let appURL = terminalApplicationURL() else {
-            ToastPresenter.shared.show("未找到可用的终端")
+            ToastPresenter.shared.show(String(localized: "toast.terminalNotFound"))
             return
         }
 

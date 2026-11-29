@@ -37,7 +37,7 @@ final class PreferencesWindowController: NSWindowController {
             backing: .buffered,
             defer: false
         )
-        window.title = "SuperMenu 设置"
+        window.title = String(localized: "prefs.title")
         window.isReleasedWhenClosed = false
 
         self.init(window: window)
@@ -51,7 +51,10 @@ final class PreferencesWindowController: NSWindowController {
         guard let content = window?.contentView else { return }
 
         tabControl = NSSegmentedControl(
-            labels: ["常规", "快捷键"],
+            labels: [
+                String(localized: "prefs.tab.general"),
+                String(localized: "prefs.tab.shortcuts")
+            ],
             trackingMode: .selectOne,
             target: self,
             action: #selector(tabChanged(_:))
@@ -142,9 +145,9 @@ final class PreferencesWindowController: NSWindowController {
         let stack = makeStack(in: view)
 
         // 显示
-        stack.addArrangedSubview(section("显示"))
+        stack.addArrangedSubview(section(String(localized: "prefs.section.display")))
         let hiddenCheckbox = NSButton(
-            checkboxWithTitle: "显示隐藏文件",
+            checkboxWithTitle: String(localized: "prefs.showHiddenFiles"),
             target: self,
             action: #selector(toggleHiddenFiles(_:))
         )
@@ -152,7 +155,7 @@ final class PreferencesWindowController: NSWindowController {
         stack.addArrangedSubview(hiddenCheckbox)
 
         // 图标大小
-        stack.addArrangedSubview(section("图标大小"))
+        stack.addArrangedSubview(section(String(localized: "prefs.section.iconSize")))
         stack.addArrangedSubview(radioRow(
             [
                 (IconSize.small.localizedName, IconSize.small.rawValue),
@@ -163,7 +166,7 @@ final class PreferencesWindowController: NSWindowController {
         ))
 
         // 菜单栏标题
-        stack.addArrangedSubview(section("菜单栏标题"))
+        stack.addArrangedSubview(section(String(localized: "prefs.section.menuTitle")))
         stack.addArrangedSubview(radioRow(
             [
                 (MenuTitleStyle.iconOnly.localizedName, MenuTitleStyle.iconOnly.rawValue),
@@ -175,7 +178,7 @@ final class PreferencesWindowController: NSWindowController {
         ))
 
         // 排序
-        stack.addArrangedSubview(section("排序"))
+        stack.addArrangedSubview(section(String(localized: "prefs.section.sort")))
         stack.addArrangedSubview(radioRow(
             [
                 (SortMode.foldersFirst.localizedName, SortMode.foldersFirst.rawValue),
@@ -187,7 +190,7 @@ final class PreferencesWindowController: NSWindowController {
         ))
 
         // 终端
-        stack.addArrangedSubview(section("终端"))
+        stack.addArrangedSubview(section(String(localized: "prefs.section.terminal")))
         terminalPopup = NSPopUpButton(frame: .zero, pullsDown: false)
         terminalPopup.addItems(withTitles: TerminalApp.allCases.map { $0.localizedName })
         terminalPopup.selectItem(at: settings.terminal.rawValue)
@@ -198,6 +201,9 @@ final class PreferencesWindowController: NSWindowController {
         terminalHintLabel = NSTextField(labelWithString: "")
         terminalHintLabel.font = .systemFont(ofSize: 11)
         terminalHintLabel.textColor = .systemOrange
+        terminalHintLabel.lineBreakMode = .byWordWrapping
+        terminalHintLabel.maximumNumberOfLines = 2
+        terminalHintLabel.preferredMaxLayoutWidth = contentWidth - 32
         stack.addArrangedSubview(terminalHintLabel)
 
         customTerminalLabel = NSTextField(labelWithString: "")
@@ -207,7 +213,7 @@ final class PreferencesWindowController: NSWindowController {
         stack.addArrangedSubview(customTerminalLabel)
 
         customTerminalButton = NSButton(
-            title: "选择自定义终端…",
+            title: String(localized: "prefs.chooseCustomTerminal"),
             target: self,
             action: #selector(chooseCustomTerminal(_:))
         )
@@ -215,9 +221,9 @@ final class PreferencesWindowController: NSWindowController {
         stack.addArrangedSubview(customTerminalButton)
 
         // 启动
-        stack.addArrangedSubview(section("启动"))
+        stack.addArrangedSubview(section(String(localized: "prefs.section.launch")))
         launchCheckbox = NSButton(
-            checkboxWithTitle: "开机时自动启动",
+            checkboxWithTitle: String(localized: "prefs.launchAtLogin"),
             target: self,
             action: #selector(toggleLaunchAtLogin(_:))
         )
@@ -227,11 +233,14 @@ final class PreferencesWindowController: NSWindowController {
         launchStatusLabel = NSTextField(labelWithString: "")
         launchStatusLabel.font = .systemFont(ofSize: 11)
         launchStatusLabel.textColor = .secondaryLabelColor
+        launchStatusLabel.lineBreakMode = .byWordWrapping
+        launchStatusLabel.maximumNumberOfLines = 2
+        launchStatusLabel.preferredMaxLayoutWidth = contentWidth - 32
         stack.addArrangedSubview(launchStatusLabel)
 
         // 底部
         let openButton = NSButton(
-            title: "打开配置文件夹",
+            title: String(localized: "menu.openItemsFolder"),
             target: self,
             action: #selector(openItemsFolder(_:))
         )
@@ -252,7 +261,7 @@ final class PreferencesWindowController: NSWindowController {
         let stack = makeStack(in: view)
 
         // 全局快捷键：显示文件列表
-        stack.addArrangedSubview(section("显示菜单（全局快捷键）"))
+        stack.addArrangedSubview(section(String(localized: "prefs.section.globalHotKey")))
         let hotKeyRow = NSStackView()
         hotKeyRow.orientation = .horizontal
         hotKeyRow.spacing = 10
@@ -268,7 +277,7 @@ final class PreferencesWindowController: NSWindowController {
         shortcutView.heightAnchor.constraint(equalToConstant: 26).isActive = true
 
         let restoreButton = NSButton(
-            title: "恢复默认",
+            title: String(localized: "prefs.restoreDefault"),
             target: self,
             action: #selector(restoreDefaultShortcut(_:))
         )
@@ -280,11 +289,14 @@ final class PreferencesWindowController: NSWindowController {
 
         hotKeyStatusLabel = NSTextField(labelWithString: "")
         hotKeyStatusLabel.font = .systemFont(ofSize: 11)
+        hotKeyStatusLabel.lineBreakMode = .byWordWrapping
+        hotKeyStatusLabel.maximumNumberOfLines = 2
+        hotKeyStatusLabel.preferredMaxLayoutWidth = contentWidth - 32
         stack.addArrangedSubview(hotKeyStatusLabel)
-        stack.addArrangedSubview(hint("按下全局快捷键，在鼠标位置弹出文件列表。"))
+        stack.addArrangedSubview(hint(String(localized: "prefs.hint.globalHotKey")))
 
         // 复制完整路径
-        stack.addArrangedSubview(section("复制完整路径"))
+        stack.addArrangedSubview(section(String(localized: "prefs.section.copyPath")))
         copyPathRecorder = ModifierRecorderView()
         copyPathRecorder.carbonModifiers = settings.copyPathModifiers
         copyPathRecorder.onChange = { [weak self] modifiers in
@@ -295,10 +307,10 @@ final class PreferencesWindowController: NSWindowController {
         copyPathRecorder.widthAnchor.constraint(equalToConstant: 220).isActive = true
         copyPathRecorder.heightAnchor.constraint(equalToConstant: 26).isActive = true
         stack.addArrangedSubview(copyPathRecorder)
-        stack.addArrangedSubview(hint("按住上述修饰键，左键点击菜单项即可复制其完整路径。"))
+        stack.addArrangedSubview(hint(String(localized: "prefs.hint.copyPath")))
 
         // 在终端中打开
-        stack.addArrangedSubview(section("在终端中打开"))
+        stack.addArrangedSubview(section(String(localized: "prefs.section.openInTerminal")))
         terminalRecorder = ModifierRecorderView()
         terminalRecorder.carbonModifiers = settings.terminalModifiers
         terminalRecorder.onChange = { [weak self] modifiers in
@@ -309,11 +321,14 @@ final class PreferencesWindowController: NSWindowController {
         terminalRecorder.widthAnchor.constraint(equalToConstant: 220).isActive = true
         terminalRecorder.heightAnchor.constraint(equalToConstant: 26).isActive = true
         stack.addArrangedSubview(terminalRecorder)
-        stack.addArrangedSubview(hint("按住上述修饰键，左键点击菜单项即可用终端打开其目录。"))
+        stack.addArrangedSubview(hint(String(localized: "prefs.hint.openInTerminal")))
 
         modifierHintLabel = NSTextField(labelWithString: "")
         modifierHintLabel.font = .systemFont(ofSize: 11)
         modifierHintLabel.textColor = .systemOrange
+        modifierHintLabel.lineBreakMode = .byWordWrapping
+        modifierHintLabel.maximumNumberOfLines = 2
+        modifierHintLabel.preferredMaxLayoutWidth = contentWidth - 32
         stack.addArrangedSubview(modifierHintLabel)
 
         refreshHotKeyStatus()
@@ -352,8 +367,9 @@ final class PreferencesWindowController: NSWindowController {
         let label = NSTextField(labelWithString: text)
         label.font = .systemFont(ofSize: 11)
         label.textColor = .secondaryLabelColor
-        label.lineBreakMode = .byTruncatingTail
-        label.maximumNumberOfLines = 1
+        label.lineBreakMode = .byWordWrapping
+        label.maximumNumberOfLines = 2
+        label.preferredMaxLayoutWidth = contentWidth - 32
         return label
     }
 
@@ -412,7 +428,7 @@ final class PreferencesWindowController: NSWindowController {
         panel.treatsFilePackagesAsDirectories = false
         panel.allowedContentTypes = [.application]
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
-        panel.message = "选择用于打开目录的终端应用"
+        panel.message = String(localized: "prefs.chooseCustomTerminalMessage")
 
         if panel.runModal() == .OK, let url = panel.url {
             settings.setTerminal(.custom, customPath: url.path)
@@ -460,8 +476,8 @@ final class PreferencesWindowController: NSWindowController {
     private func refreshHotKeyStatus() {
         let ok = HotKeyManager.shared.isRegistered
         hotKeyStatusLabel.stringValue = ok
-            ? "快捷键已生效"
-            : "⚠️ 注册失败，可能已被其他应用占用"
+            ? String(localized: "prefs.hotKeyOK")
+            : String(localized: "prefs.hotKeyFailed")
         hotKeyStatusLabel.textColor = ok ? .secondaryLabelColor : .systemRed
     }
 
@@ -470,7 +486,7 @@ final class PreferencesWindowController: NSWindowController {
     private func updateModifierHint() {
         let conflict = settings.copyPathModifiers == settings.terminalModifiers
         modifierHintLabel.stringValue = conflict
-            ? "⚠️ 两个操作使用了相同的修饰键，将优先执行「复制完整路径」。"
+            ? String(localized: "prefs.modifierConflict")
             : ""
     }
 
@@ -482,7 +498,9 @@ final class PreferencesWindowController: NSWindowController {
         customTerminalLabel.isHidden = !isCustom
 
         if isCustom {
-            customTerminalLabel.stringValue = path.isEmpty ? "尚未选择终端" : path
+            customTerminalLabel.stringValue = path.isEmpty
+                ? String(localized: "prefs.noTerminalSelected")
+                : path
         } else {
             customTerminalLabel.stringValue = ""
         }
@@ -490,12 +508,15 @@ final class PreferencesWindowController: NSWindowController {
         var hint = ""
         if settings.terminal == .iTerm,
            NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.googlecode.iterm2") == nil {
-            hint = "⚠️ 未检测到 iTerm，请先安装或改用其他终端。"
+            hint = String(localized: "prefs.iTermMissing")
         } else if isCustom {
             if path.isEmpty {
-                hint = "⚠️ 尚未选择终端应用。"
+                hint = String(localized: "prefs.customTerminalMissing")
             } else if !FileManager.default.fileExists(atPath: path) {
-                hint = "⚠️ 终端应用不存在：\(path)"
+                hint = String(
+                    format: String(localized: "prefs.customTerminalNotFound"),
+                    path
+                )
             }
         }
 
@@ -509,11 +530,11 @@ final class PreferencesWindowController: NSWindowController {
 
         switch SMAppService.mainApp.status {
         case .enabled:
-            launchStatusLabel.stringValue = "已启用"
+            launchStatusLabel.stringValue = String(localized: "prefs.loginEnabled")
             launchStatusLabel.textColor = .secondaryLabelColor
             launchStatusLabel.isHidden = false
         case .requiresApproval:
-            launchStatusLabel.stringValue = "⚠️ 需要在「系统设置 → 通用 → 登录项」中允许"
+            launchStatusLabel.stringValue = String(localized: "prefs.loginRequiresApproval")
             launchStatusLabel.textColor = .systemOrange
             launchStatusLabel.isHidden = false
         case .notRegistered, .notFound:
